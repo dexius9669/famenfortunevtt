@@ -12,8 +12,8 @@ export function statblockResourceValue(
   definition: ResourceDefinition,
   meanings: FieldMeanings = NO_MEANINGS,
 ): ResourceValue | null {
-  // A bare maximum starts full or empty by direction; a stated current ("12/27") is kept.
-  const parsed = parseResourceValue(resolveField(record, definition.field, meanings), definition.direction === 'fills');
+  // A bare maximum starts full or empty by direction; a stated current ("12/27") is kept, even above the maximum.
+  const parsed = parseResourceValue(resolveField(record, definition.field, meanings), definition.direction === 'fills', definition.keepsOverflow === true);
   return parsed && holdsValue(definition, parsed) ? parsed : null;
 }
 

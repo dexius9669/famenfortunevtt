@@ -5,7 +5,7 @@
  * hover effects and context menus.
  */
 
-import type { ResourceDefsProvider } from '../../resources/resourceTypes';
+import type { ResourceDefinition, ResourceDefsProvider } from '../../resources/resourceTypes';
 import { Container, FederatedPointerEvent } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
 import { App } from 'obsidian';
@@ -614,7 +614,7 @@ export class InteractionController {
       conditions: () => this.conditionDefsProvider?.() ?? [],
       resources: () => this.resourceDefsProvider(),
       editToken: (token) => this.showEditTokenModal(token),
-      changeResource: (at, resourceName, count, apply) => this.openSelectionEditor(at, resourceName, count, apply),
+      changeResource: (at, definition, count, apply) => this.openSelectionEditor(at, definition, count, apply),
       paste: () => pasteAtViewCentre(this.store, this.viewport),
       preview: (character, at) => this.eventBus.emit(OPEN_PREVIEW_EVENT, {
         pin: tokenPreviewAnchor(character, character.statblockPath ?? ''),
@@ -711,17 +711,19 @@ export class InteractionController {
   public pressSelectionResource(key: string, at: { x: number; y: number }, onClose?: () => void): boolean {
     const offer = this.selectionOffer(key);
     if (!offer) return false;
-    this.openSelectionEditor(at, offer.definition.name, offer.count, (amount) => (
+    this.openSelectionEditor(at, offer.definition, offer.count, (amount) => (
       applySelectionResourceChange(this.store, offer.targets, this.resourceDefsProvider(), key, amount)
     ), onClose);
     return true;
   }
 
   private openSelectionEditor(
-    at: { x: number; y: number }, resourceName: string, count: number, onCommit: (amount: number) => void, onClose?: () => void,
+    at: { x: number; y: number }, definition: ResourceDefinition, count: number, onCommit: (amount: number) => void, onClose?: () => void,
   ): void {
     this.selectionEditing ??= new SelectionResourceEditing(this.viewport.options.events.domElement);
-    this.selectionEditing.open({ at, resourceName, count, onCommit, ...(onClose && { onClose }) });
+    const resourceName = definition.name;
+    const fractional = definition.fractional === true;
+    this.selectionEditing.open({ at, resourceName, fractional, count, onCommit, ...(onClose && { onClose }) });
   }
 
   private showEditTokenModal(token: TokenEntity): void {

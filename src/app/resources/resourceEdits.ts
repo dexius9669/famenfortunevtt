@@ -1,4 +1,4 @@
-import { clampValue, startingValue } from './resourceValues';
+import { clampValueFor, startingValue } from './resourceValues';
 import type { ResourceDefinition, ResourceHolder, ResourceValue } from './resourceTypes';
 
 export interface ResourceMaxInput {
@@ -21,12 +21,12 @@ export function buildResourceEdits(
     const fallback = defaults[key];
     if (max === undefined) {
       overridden.delete(key);
-      if (fallback) resources[key] = clampValue({ current: current?.current ?? fallback.current, max: fallback.max });
+      if (fallback) resources[key] = clampValueFor(definition, { current: current?.current ?? fallback.current, max: fallback.max });
       else delete resources[key];
       continue;
     }
     // A resource the token did not have starts full or empty by its direction
-    resources[key] = clampValue({ current: current?.current ?? startingValue(definition, max).current, max });
+    resources[key] = clampValueFor(definition, { current: current?.current ?? startingValue(definition, max).current, max });
     // Back on the statblock's value: follow it again. A new value: set by hand. Unchanged: as it was.
     if (fallback?.max === max) overridden.delete(key);
     else if (current?.max !== max) overridden.add(key);

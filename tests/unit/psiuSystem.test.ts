@@ -65,13 +65,14 @@ describe('the PSIU preset', () => {
     ]);
   });
 
-  it('names only conditions the rulebook names, with stable ids and existing icons', () => {
+  it('names the rulebook conditions and one explicit immunity marker, with stable ids and existing icons', () => {
     expect(PSIU_CONDITIONS.map((condition) => condition.name)).toEqual([
       'Ослабление', 'Утомление', 'Изнурение', 'Паника', 'Оглушение', 'Потеря сознания', 'Паралич', 'Слепота',
+      'Невосприимчивость к Ослаблению',
     ]);
     expect(PSIU_CONDITIONS.map((condition) => condition.id)).toEqual([
       'psiu-ослабление', 'psiu-утомление', 'psiu-изнурение', 'psiu-паника', 'psiu-оглушение',
-      'psiu-потеря-сознания', 'psiu-паралич', 'psiu-слепота',
+      'psiu-потеря-сознания', 'psiu-паралич', 'psiu-слепота', 'psiu-невосприимчивость-к-ослаблению',
     ]);
     expect(PSIU_CONDITIONS.find((condition) => condition.name === 'Слепота')?.effect).toBe('blinded');
   });
@@ -79,7 +80,10 @@ describe('the PSIU preset', () => {
 
 describe('PSIU resources', () => {
   it('count accumulated wounds from zero up to the wound limit, and defeat at it', () => {
-    expect(PSIU_WOUNDS_RESOURCE).toMatchObject({ key: 'wounds', direction: 'fills', field: 'wound_limit', defeatedWhenSpent: true, visibleToPlayers: false });
+    expect(PSIU_WOUNDS_RESOURCE).toMatchObject({
+      key: 'wounds', direction: 'fills', field: 'wound_limit', defeatedWhenSpent: true, visibleToPlayers: false,
+      fractional: true, keepsOverflow: true, zeroIsLimit: true,
+    });
     expect(startingResources({ wound_limit: 4, stress_limit: 12 }, RESOURCES, MEANINGS)).toEqual({
       wounds: { current: 0, max: 4 }, stress: { current: 0, max: 12 },
     });

@@ -78,6 +78,7 @@ import { CampaignBooks } from './src/app/campaigns/players/CampaignBooks';
 import { CampaignPlayers } from './src/app/campaigns/players/CampaignPlayers';
 import { releaseMapPictures } from './src/app/react/components/dashboard/mapPicture';
 import { PlayedRules } from './src/app/campaigns/playedRules';
+import { upgradePsiuCampaignSystems } from './src/app/campaigns/psiuCampaignUpgrade';
 import { QuestIndex } from './src/app/campaigns/quests/QuestIndex';
 import { MoodStore } from './src/app/soundLibrary/MoodStore';
 import { SoundLibrary } from './src/app/soundLibrary/SoundLibrary';
@@ -212,12 +213,14 @@ export default class AtlasVTTPlugin extends Plugin {
     const presetFiles = SystemPresetFiles.open(this.app);
     // So are campaigns: their folders are read once the storage is ready.
     const campaignFiles = CampaignFiles.open(this.app);
+    this.register(campaignFiles.onChange(() => { upgradePsiuCampaignSystems(campaignFiles); }));
     // Every map plays by the system of the campaign this device plays, where it has one.
     PlayedRules.open(this.app, campaignFiles);
     // Quests are notes of the vault, read from Obsidian's metadata cache; a campaign typed by name is written as its id.
     this.register(nameQuestCampaigns(this.app, campaignFiles, QuestIndex.open(this.app)));
     const campaignsRead = storageReady.catch(() => undefined).then(() => campaignFiles.load());
     void campaignsRead.catch((error: unknown) => console.error('[Atlas] Reading the campaigns failed:', error));
+
     // Who plays a campaign online is its players file, read once the campaigns are.
     const campaignPlayers = CampaignPlayers.open(this.app);
     void campaignsRead.then(() => campaignPlayers.whenLoaded()).catch((error: unknown) => console.error('[Atlas] Reading the campaigns\' players failed:', error));

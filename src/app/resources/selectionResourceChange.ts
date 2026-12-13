@@ -7,7 +7,7 @@ import type { TokenEntity } from '../types';
 import type { TokenUpdates } from '../types/viewState';
 import { visibleResources } from './visibleResources';
 import type { ResourceDefinition, ResourceValue } from './resourceTypes';
-import { resourceUpdate, withCurrent } from './resourceValues';
+import { addToCurrent, resourceUpdate } from './resourceValues';
 
 /** A resource the selection can change together, with how many of its tokens hold it. */
 export interface SelectionResource {
@@ -46,11 +46,13 @@ export function selectionResourceUpdates(
   key: string,
   amount: number,
 ): Array<{ id: string; changes: TokenUpdates }> {
+  const definition = definitions.find((each) => each.key === key);
+  if (!definition) return [];
   return ids.flatMap((id) => {
     const token = tokens[id];
     const value = changeableValue(token, definitions, key);
     if (!token || !value) return [];
-    const next = withCurrent(value, value.current + amount);
-    return next.current === value.current ? [] : [{ id, changes: resourceUpdate(token, key, next, false) }];
+    const next = addToCurrent(definition, value, amount);
+    return next.current === value.current ? [] : [{ id, changes: resourceUpdate(token, key, next, false, definition) }];
   });
 }

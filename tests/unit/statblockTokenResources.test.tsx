@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StatblockTokenResources } from '../../src/app/react/components/statblock/StatblockTokenResources';
 import type { StatblockLayout } from '../../src/app/react/components/statblock/statblockTypes';
 import { AMMO, HP, STR, STRESS } from '../mocks/resourceFixtures';
+import { PSIU_WOUNDS_RESOURCE } from '../../src/app/gameSystems/presets/psiu';
 
 const definitions = [HP, STRESS];
 const layout: StatblockLayout = { id: 'daggerheart-adversary', name: 'Daggerheart Adversary', blocks: [] };
@@ -61,6 +62,19 @@ describe('per-token statblock controls', () => {
       tokens={[{ id: 't1', name: 'Troll', resources: { hp: { current: 14, max: 14 }, str: { current: 14, max: 14 } } }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Decrease STR' }));
     expect(handlers.onUpdateToken).toHaveBeenCalledWith('t1', { resources: { hp: { current: 14, max: 14 }, str: { current: 13, max: 14 } } });
+  });
+
+  it('fills a gauge no further than 100% while keeping the whole number, including a zero limit', () => {
+    const handlers = { ...actions(), definitions: [PSIU_WOUNDS_RESOURCE], layout: basic };
+    const { container, rerender } = render(<StatblockTokenResources {...handlers} monster={{}}
+      tokens={[{ id: 't1', name: 'Goblin', resources: { wounds: { current: 5, max: 2 } } }]} />);
+    const fill = container.querySelector<HTMLElement>('.atlas-sb-token-gauge-fill')!;
+    expect(fill.style.width).toBe('100%');
+    expect(container.querySelector('.atlas-sb-token-gauge-value')?.textContent).toBe('5 / 2');
+    rerender(<StatblockTokenResources {...handlers} monster={{}}
+      tokens={[{ id: 't1', name: 'Goblin', resources: { wounds: { current: 0, max: 0 } } }]} />);
+    expect(container.querySelector<HTMLElement>('.atlas-sb-token-gauge-fill')!.style.width).toBe('0%');
+    expect(container.querySelector('.atlas-sb-token-gauge-value')?.textContent).toBe('0 / 0');
   });
 
   it('shows small resources as gauges too where the statblock draws no tracks', () => {

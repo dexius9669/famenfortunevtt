@@ -20,6 +20,12 @@ export interface ResourceDefinition {
   color: string;
   /** Spent (0 when draining, max when filling) marks the token defeated. */
   defeatedWhenSpent?: boolean;
+  /** A typed value may be a finite decimal (`0.5`); whole numbers only everywhere else. */
+  fractional?: boolean;
+  /** A current value above the maximum is kept: damage already taken is not cut by a lower limit. */
+  keepsOverflow?: boolean;
+  /** A maximum of 0 is a real limit, not an absent value: it shows as 0/0 and defeats when filling. */
+  zeroIsLimit?: boolean;
   /** Players see it on every token. Read whose tokens they see it on with `playerAudience`. */
   visibleToPlayers: boolean;
   /**

@@ -10,6 +10,8 @@ export interface SelectionResourceEditorOptions {
   /** Where the menu was opened, in client pixels: the popover hangs below it. */
   at: { x: number; y: number };
   resourceName: string;
+  /** A fractional resource reads decimal changes. */
+  fractional?: boolean;
   /** How many of the selected tokens hold the resource. */
   count: number;
   /** The amount to add to each token's value; negative takes it away. */
@@ -22,7 +24,7 @@ export interface SelectionResourceEditorOptions {
  * halved damage: `parseResourceInput`): a number alone would set every token to it, which an
  * area's damage never means, so it is refused.
  */
-export function openSelectionResourceEditor({ anchorEl, at, resourceName, count, onCommit, onClose }: SelectionResourceEditorOptions): ValuePopover {
+export function openSelectionResourceEditor({ anchorEl, at, resourceName, fractional, count, onCommit, onClose }: SelectionResourceEditorOptions): ValuePopover {
   const rect = anchorEl.getBoundingClientRect();
   const label = t('resource.changeSelection', { label: resourceName, count });
   return openValuePopover({
@@ -39,7 +41,7 @@ export function openSelectionResourceEditor({ anchorEl, at, resourceName, count,
         first: input,
         isDirty: () => input.value.trim() !== '',
         commit: () => {
-          const typed = parseResourceInput(input.value);
+          const typed = parseResourceInput(input.value, { fractional: fractional === true });
           input.toggleAttribute('aria-invalid', typed?.relative !== true);
           if (typed?.relative !== true) {
             input.focus();

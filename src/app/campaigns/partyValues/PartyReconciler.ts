@@ -1,4 +1,5 @@
 import type { StoreApi } from 'zustand';
+import type { ResourceDefinition } from '../../resources/resourceTypes';
 import { isHistoryTravelling, runUntracked } from '../../stores/history';
 import type { ViewState } from '../../types/viewState';
 import { followWrite, isEmptyWrite, settleTokens, type PartyContext, type PartyScene, type PartyWrite } from './partyReconcile';
@@ -31,7 +32,10 @@ export class PartyReconciler {
   private writing = false;
   private readonly unsubscribe: () => void;
 
-  constructor(private readonly store: StoreApi<PartyStoreState>) {
+  constructor(
+    private readonly store: StoreApi<PartyStoreState>,
+    private readonly definitions: () => readonly ResourceDefinition[] = () => [],
+  ) {
     this.seen = seenOf(store.getState());
     this.unsubscribe = store.subscribe(() => this.follow());
   }
@@ -41,7 +45,7 @@ export class PartyReconciler {
    * settles every token at once, adopting into the party what the tokens hold and it lacks.
    */
   setContext(context: PartyContext | null): void {
-    this.context = context;
+    this.context = context && { ...context, definitions: context.definitions ?? this.definitions };
     this.settle();
   }
 

@@ -1,4 +1,5 @@
-import { clampValue } from '../../resources/resourceValues';
+import { clampValueFor } from '../../resources/resourceValues';
+import type { ResourceDefinition } from '../../resources/resourceTypes';
 import type { TokenEntity } from '../../types';
 import { partyKey, readPartyKey, samePartyValue, type PartyKey, type PartyValue, type PartyValues } from './partyKeys';
 
@@ -9,6 +10,8 @@ export interface PartyContext {
   readonly campaignId: string;
   /** The library token id of the player character a token was placed from; null for any other token. */
   readonly characterOf: (token: TokenEntity) => string | null;
+  /** The resources of the map the tokens are on, as their definitions count (a wound may keep overflow). */
+  readonly definitions?: () => readonly ResourceDefinition[];
 }
 
 /** The part of a store's state the party is reconciled with. */
@@ -52,13 +55,18 @@ export function tokenPartyValue(token: TokenEntity, key: string): PartyValue | u
  * hand (else the token keeps its own, which its statblock gives it, and takes the party's only
  * for a value it holds none of). The same token when nothing changes.
  */
-export function withPartyValues(token: TokenEntity, values: Iterable<[string, PartyValue]>): TokenEntity {
+export function withPartyValues(
+  token: TokenEntity,
+  values: Iterable<[string, PartyValue]>,
+  definitions: readonly ResourceDefinition[] = [],
+): TokenEntity {
   let resources = token.resources;
   const overridden = new Set(token.overriddenMax ?? []);
   let overrideChanged = false;
   for (const [key, value] of values) {
     const own = resources?.[key];
-    const next = clampValue({ current: value.current, max: value.maxByHand === true || !own ? value.max : own.max });
+    const definition = definitions.find((each) => each.key === key);
+    const next = clampValueFor(definition ?? {}, { current: value.current, max: value.maxByHand === true || !own ? value.max : own.max });
     if (!own || own.current !== next.current || own.max !== next.max) resources = { ...resources, [key]: next };
     if ((value.maxByHand === true) !== overridden.has(key)) {
       overrideChanged = true;
@@ -79,8 +87,11 @@ export function withPartyValues(token: TokenEntity, values: Iterable<[string, Pa
 class PassWrites {
   readonly tokens: Record<string, TokenEntity> = {};
   readonly party: Record<PartyKey, PartyValue> = {};
+  private readonly definitions: readonly ResourceDefinition[];
 
-  constructor(private readonly scene: PartyScene, private readonly context: PartyContext) {}
+  constructor(private readonly scene: PartyScene, private readonly context: PartyContext) {
+    this.definitions = context.definitions?.() ?? [];
+  }
 
   token(id: string): TokenEntity | undefined {
     return this.tokens[id] ?? this.scene.tokens[id];
@@ -97,7 +108,7 @@ class PassWrites {
   take(id: string, values: Iterable<[string, PartyValue]>): void {
     const token = this.token(id);
     if (!token) return;
-    const next = withPartyValues(token, values);
+    const next = withPartyValues(token, values, this.definitions);
     if (next !== token) this.tokens[id] = next;
   }
 

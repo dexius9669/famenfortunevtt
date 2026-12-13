@@ -1,10 +1,11 @@
 import type { ConditionDefinition } from '../types/collectionSettingsTypes';
 import { t } from '../i18n';
 
-/** The token fields that hold its conditions. */
+/** The token fields that hold its conditions, and the resources a derived condition may read. */
 export interface TokenConditionState {
   conditions?: string[] | undefined;
   conditionValues?: Record<string, number> | undefined;
+  resources?: Record<string, { current: number; max: number }> | undefined;
 }
 
 /** The number of an active valued condition; 1 when none was set. */

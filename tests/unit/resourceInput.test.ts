@@ -67,3 +67,37 @@ describe('a typed resource value', () => {
     expect(parseResourceInput('+0')).toEqual({ relative: true, amount: 0 });
   });
 });
+
+describe('a fractional resource', () => {
+  const wounds = { current: 0.5, max: 2 };
+
+  it('reads decimals, including the comma people type on a Russian keyboard', () => {
+    expect(parseResourceInput('0.5', { fractional: true })).toEqual({ relative: false, value: 0.5 });
+    expect(parseResourceInput('1,5', { fractional: true })).toEqual({ relative: false, value: 1.5 });
+    expect(parseResourceInput('+0.5', { fractional: true })).toEqual({ relative: true, amount: 0.5 });
+    expect(parseResourceInput('−0.5', { fractional: true })).toEqual({ relative: true, amount: -0.5 });
+    expect(applyResourceInput('0.5', { current: 0, max: 2 }, 'current', { fractional: true })).toEqual({ current: 0.5, max: 2 });
+    expect(applyResourceInput('1.5', wounds, 'current', { fractional: true })).toEqual({ current: 1.5, max: 2 });
+  });
+
+  it('leaves every other resource whole-number only', () => {
+    expect(parseResourceInput('1,5')).toBeNull();
+    expect(applyResourceInput('0.5', { current: 0, max: 2 })).toBeNull();
+  });
+
+  it('refuses what is not an ordinary finite decimal', () => {
+    for (const raw of ['1e3', 'Infinity', 'NaN', '0.5.5', '', '1/2', '--1']) {
+      expect(parseResourceInput(raw, { fractional: true }), raw).toBeNull();
+    }
+    expect(parseResourceInput('-1.5', { fractional: true })).toEqual({ relative: true, amount: -1.5 });
+  });
+
+  it('keeps taken damage above a lower limit, and keeps a limit of zero', () => {
+    expect(applyResourceInput('5', { current: 4, max: 2 }, 'current', { keepsOverflow: true })).toEqual({ current: 5, max: 2 });
+    expect(applyResourceInput('+1', { current: 4, max: 2 }, 'current', { keepsOverflow: true })).toEqual({ current: 4, max: 2 });
+    expect(applyResourceInput('-1', { current: 4, max: 2 }, 'current', { keepsOverflow: true })).toEqual({ current: 3, max: 2 });
+    expect(applyResourceInput('0', { current: 1.5, max: 2 }, 'max', { fractional: true, keepsOverflow: true })).toEqual({ current: 1.5, max: 0 });
+    expect(applyResourceInput('+1', { current: 4, max: 2 }, 'max', { keepsOverflow: true })).toEqual({ current: 4, max: 3 });
+    expect(applyResourceInput('1.5', { current: 0, max: 2 }, 'max', { fractional: true })).toEqual({ current: 0, max: 1.5 });
+  });
+});

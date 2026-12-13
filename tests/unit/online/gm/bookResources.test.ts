@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { BookCharacter } from '../../../../src/app/online/protocol/index.ts';
 import type { BookScene } from '../../../../src/app/online/gm/book/bookScene.ts';
 import type { PlayedCharacter } from '../../../../src/app/online/gm/book/characters.ts';
-import { checkResourceEdit, type ResourceEdit } from '../../../../src/app/online/gm/book/resourceEdit.ts';
+import { checkResourceEdit, withMaxValue, type ResourceEdit } from '../../../../src/app/online/gm/book/resourceEdit.ts';
 import { ResourceWrites, type TokenResourceEdit } from '../../../../src/app/online/gm/book/resourceWrites.ts';
 import type { ResourceDefinition } from '../../../../src/app/resources/resourceTypes';
+import { PSIU_WOUNDS_RESOURCE } from '../../../../src/app/gameSystems/presets/psiu';
 import { PartyReconciler } from '../../../../src/app/campaigns/partyValues/PartyReconciler';
 import { partyKey } from '../../../../src/app/campaigns/partyValues/partyKeys';
 import { holdTokens } from '../../../../src/app/lighting/sightOnDrop';
@@ -69,6 +70,20 @@ describe('a player\'s edit of a resource, checked', () => {
     expect(check(placed, bare, 'hp', 2)).toEqual({ kind: 'token', from: ANA, tokenId: 'ogre', key: 'hp', current: 2 });
   });
 
+  it('marks a resource that keeps overflow so the writer does not cut an accumulated wound', () => {
+    const psiuSheet: BookCharacter = {
+      ...sheet,
+      resources: [...sheet.resources, { key: 'wounds', name: 'Ранения', colour: '#dc2626', direction: 'fills', current: 5, max: 2, editable: true }],
+    };
+    const psiu = { ...ogre, sheet: psiuSheet };
+    const cave = {
+      ...scene([token('ogre', { resources: { wounds: { current: 5, max: 2 } } })]),
+      resources: [...DEFINITIONS, PSIU_WOUNDS_RESOURCE],
+    };
+    expect(checkResourceEdit(ANA, psiu, cave, (tokenId) => OWNERS[tokenId], { t: 'book-resource', key: 'wounds', current: 4 }))
+      .toMatchObject({ kind: 'token', key: 'wounds', current: 4, keepsOverflow: true });
+  });
+
   it('goes to the character\'s values while the shared scene holds no token of it, or no scene is shared', () => {
     const elsewhere = scene([token('bear', { resources: VALUES })]);
     // With the value its sheet offered, which the campaign's own value outranks (`writeCharacterValue`)
@@ -100,6 +115,13 @@ function writes(): ReturnType<typeof realTable> & { readonly resources: Resource
 
 const edit = (current: number, key = 'hp', from = ANA, tokenId = 'ogre'): TokenResourceEdit => ({ kind: 'token', from, tokenId, key, current });
 
+describe('a player\'s maximum edit', () => {
+  it('keeps a PSIU wound above its limit only for a resource that keeps overflow', () => {
+    expect(withMaxValue({ current: 5, max: 2 }, 5, 2, false, { keepsOverflow: true })).toEqual({ current: 5, max: 2 });
+    expect(withMaxValue({ current: 5, max: 2 }, 5, 2, false)).toEqual({ current: 2, max: 2 });
+  });
+});
+
 describe('a player\'s edit on the real Atlas store', () => {
   it('is one undo step of the GM\'s, clamped to the resource\'s range, and undo takes back only that value', () => {
     const { store, history, resources, answers } = writes();
@@ -116,6 +138,29 @@ describe('a player\'s edit on the real Atlas store', () => {
     history.getState().undo();
     expect(store.getState().objects.tokens.ogre?.resources?.hp).toEqual({ current: 12, max: 12 });
     expect(store.getState().objects.tokens.ogre?.resources?.doom).toEqual(VALUES.doom);
+  });
+
+  it('keeps a PSIU wound above its limit when a player edits it', () => {
+    const real = realTable(createViewAtlasStore);
+    runUntracked(real.store, () => real.store.setState((draft) => {
+      const held = draft.objects.tokens.ogre;
+      if (held !== undefined) held.resources = { wounds: { current: 5, max: 2 } };
+    }));
+    const resources = new ResourceWrites(real.store, {
+      definitions: () => [PSIU_WOUNDS_RESOURCE],
+      ownerOf: (tokenId) => OWNERS[tokenId],
+      now: () => Date.now(),
+      setTimer: (run, ms) => setTimeout(run, ms) as unknown as number,
+      clearTimer: (timer) => clearTimeout(timer),
+    });
+    const answers: Array<number | null> = [];
+    resources.start();
+    resources.write({ kind: 'token', from: ANA, tokenId: 'ogre', key: 'wounds', current: 4, keepsOverflow: true }, (taken) => answers.push(taken));
+    expect(real.store.getState().objects.tokens.ogre?.resources?.wounds).toEqual({ current: 4, max: 2 });
+    resources.write({ kind: 'token', from: ANA, tokenId: 'ogre', key: 'wounds', current: 5, keepsOverflow: true }, (taken) => answers.push(taken));
+    expect(real.store.getState().objects.tokens.ogre?.resources?.wounds).toEqual({ current: 5, max: 2 });
+    resources.stop();
+    expect(answers).toEqual([4, 5]);
   });
 
   it('writes nothing and makes no step for the value the token holds, but answers it', () => {

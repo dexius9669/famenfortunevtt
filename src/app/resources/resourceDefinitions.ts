@@ -100,28 +100,55 @@ export function parseResourceDefinition(raw: unknown): ResourceDefinition | null
     key, name, field: field.trim(), direction: r.direction, color: r.color,
     // A static value is never spent, so it defeats nothing
     ...(r.defeatedWhenSpent === true && r.direction !== 'static' && { defeatedWhenSpent: true }),
+    ...(r.fractional === true && { fractional: true }),
+    ...(r.keepsOverflow === true && { keepsOverflow: true }),
+    ...(r.zeroIsLimit === true && { zeroIsLimit: true }),
     visibleToPlayers: r.visibleToPlayers === true,
     ...((r.visibleOnSide === 'players' || r.visibleOnSide === 'opponents') && { visibleOnSide: r.visibleOnSide }),
     ...(isSocket(r.slot) && { slot: r.slot }),
   };
 }
 
-/** The valid definitions of a stored list, without duplicates; a token shows no more than the first `MAX_RESOURCES`. */
-export function parseResourceDefinitions(raw: unknown): ResourceDefinition[] {
+const RESOURCE_FIELDS: ReadonlySet<string> = new Set([
+  'key', 'name', 'field', 'direction', 'color', 'defeatedWhenSpent', 'fractional', 'keepsOverflow',
+  'zeroIsLimit', 'visibleToPlayers', 'visibleOnSide', 'slot',
+]);
+
+/** The valid definitions of a stored list, with unknown fields of a newer format kept when `keepUnknown`. */
+function readResourceDefinitions(raw: unknown, keepUnknown: boolean): ResourceDefinition[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
-  return raw.map(parseResourceDefinition).filter((d): d is ResourceDefinition => {
-    if (!d || seen.has(d.key)) return false;
-    seen.add(d.key);
-    return true;
+  return raw.flatMap((item): ResourceDefinition[] => {
+    const parsed = parseResourceDefinition(item);
+    if (!parsed || seen.has(parsed.key)) return [];
+    seen.add(parsed.key);
+    if (!keepUnknown || !item || typeof item !== 'object') return [parsed];
+    const extras = Object.fromEntries(Object.entries(item as Record<string, unknown>).filter(([key]) => !RESOURCE_FIELDS.has(key)));
+    return [Object.keys(extras).length > 0 ? { ...parsed, ...extras } : parsed];
   }).slice(0, MAX_RESOURCES);
+}
+
+/** The valid definitions of a stored list, without duplicates; a token shows no more than the first `MAX_RESOURCES`. */
+export function parseResourceDefinitions(raw: unknown): ResourceDefinition[] {
+  return readResourceDefinitions(raw, false);
+}
+
+/**
+ * The same validation as `parseResourceDefinitions`, but fields a newer Atlas added are kept on
+ * the definition. Used where the definition is written back, so migration cannot drop them.
+ */
+export function parseStoredResourceDefinitions(raw: unknown): ResourceDefinition[] {
+  return readResourceDefinitions(raw, true);
 }
 
 /** Whether two definitions play the same. What players see is the table's choice, not the game's rules. */
 function sameDefinition(a: ResourceDefinition, b: ResourceDefinition): boolean {
   return a.key === b.key && a.name === b.name && a.field === b.field && a.direction === b.direction
     && a.color.toLowerCase() === b.color.toLowerCase()
-    && !!a.defeatedWhenSpent === !!b.defeatedWhenSpent;
+    && !!a.defeatedWhenSpent === !!b.defeatedWhenSpent
+    && !!a.fractional === !!b.fractional
+    && !!a.keepsOverflow === !!b.keepsOverflow
+    && !!a.zeroIsLimit === !!b.zeroIsLimit;
 }
 
 export function sameResourceDefinitions(

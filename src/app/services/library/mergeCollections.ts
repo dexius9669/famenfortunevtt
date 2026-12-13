@@ -1,3 +1,4 @@
+import { withPsiuCollectionDefaults } from '../../psiu/compatibility';
 import { collectionFolderPath } from '../assetPaths';
 import { moveCollectionRecord } from '../collectionRecords';
 import type { CollectionReading, LibraryReading } from './libraryReader';
@@ -20,7 +21,8 @@ export function mergeCollectionFiles(context: MergeContext, readings: readonly C
   // After the records: moving a collection's record rewrites the paths every record holds into its folder.
   for (const reading of [...readings].sort((a, b) => a.path.localeCompare(b.path))) {
     const id = reading.collection.id;
-    let collection = reading.collection;
+    const upgraded = withPsiuCollectionDefaults(reading.collection.settings);
+    let collection = upgraded === reading.collection.settings ? reading.collection : { ...reading.collection, settings: upgraded };
     const sameUid = Object.values(metadata.collections).find((other) => other.uid === collection.uid && other.id !== id);
     if (sameUid && context.hasCollectionFile(sameUid.id)) {
       if (!context.settledCopy(reading.path)) continue;

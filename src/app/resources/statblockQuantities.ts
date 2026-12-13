@@ -17,6 +17,8 @@ export interface TokenQuantity {
   fills: boolean;
   /** One box per point, like the tracks the statblock draws, instead of a gauge. */
   boxes: boolean;
+  /** A resource whose current value may stand above its maximum (`ResourceDefinition.keepsOverflow`). */
+  keepsOverflow?: boolean;
 }
 
 /** More boxes than this are a gauge. */
@@ -59,7 +61,8 @@ export function tokenQuantities(
     quantities.set(definition.key, {
       key: definition.key, label: definition.name, value,
       fills: definition.direction === 'fills',
-      boxes: tracked && fitsBoxes(value.max),
+      boxes: tracked && value.max > 0 && value.current <= value.max && fitsBoxes(value.max) && Number.isInteger(value.current),
+      ...(definition.keepsOverflow === true && { keepsOverflow: true }),
     });
   }
 

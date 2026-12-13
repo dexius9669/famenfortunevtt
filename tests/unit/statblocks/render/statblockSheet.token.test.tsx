@@ -54,6 +54,14 @@ describe('StatblockSheet: tracks', () => {
     const { container } = renderSheet(TEMPLATE, { ...VALUES, stress: 80 });
     expect(blockEl(container, 'stress00')!.querySelector('.atlas-sb-gauge')).not.toBeNull();
   });
+
+  it('shows a value above its limit as a full gauge, keeping the whole number', () => {
+    const token = { id: 't1', name: 'Hob 1', resources: { stress: { current: 8, max: 6 } } };
+    const { container } = renderSheet(TEMPLATE, VALUES, { token });
+    const stress = blockEl(container, 'stress00')!;
+    expect(stress.querySelector('.atlas-sb-gauge-value')?.textContent).toBe('8 / 6');
+    expect((stress.querySelector('.atlas-sb-gauge-fill') as HTMLElement).style.getPropertyValue('--atlas-sb-gauge-share')).toBe('1');
+  });
 });
 
 describe('StatblockSheet: art', () => {

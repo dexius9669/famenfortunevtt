@@ -2,7 +2,7 @@ import React, { useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import { Button } from '../../../packages/components/primitives/button';
 import { LabelTooltip } from '../../../packages/components/primitives/tooltip';
-import { resourceUpdate, withCurrent } from '../../../resources/resourceValues';
+import { addToCurrent, resourceUpdate } from '../../../resources/resourceValues';
 import { fsQuantityLook, PLAIN_QUANTITY_LOOK, type QuantityLook } from '../../../resources/quantityLooks';
 import { tokenQuantities, type TokenQuantity } from '../../../resources/statblockQuantities';
 import type { ResourceDefinition } from '../../../resources/resourceTypes';
@@ -61,7 +61,7 @@ function ResourceControl({ quantity, onChange }: {
           </LabelTooltip>
           <div className="atlas-sb-token-gauge" role="meter" aria-labelledby={labelId}
             aria-valuemin={0} aria-valuemax={max} aria-valuenow={current}>
-            <span className="atlas-sb-token-gauge-fill" style={{ width: `${max > 0 ? current / max * 100 : 0}%` }} />
+            <span className="atlas-sb-token-gauge-fill" style={{ width: `${max > 0 ? Math.min(100, Math.max(0, current / max * 100)) : 0}%` }} />
             <span className="atlas-sb-token-gauge-value">{current} / {max}</span>
           </div>
           <LabelTooltip label={t('statblock.increase', { label })}>
@@ -126,7 +126,9 @@ export function StatblockTokenResources({ monster, layout, look, definitions, to
           </LabelTooltip>
           {tokenQuantities(monster, quantityLook, token, definitions).map((quantity) => (
             <ResourceControl key={quantity.key} quantity={quantity}
-              onChange={(current) => onUpdateToken(token.id, resourceUpdate(token, quantity.key, withCurrent(quantity.value, current), false))} />
+              onChange={(current) => onUpdateToken(token.id, resourceUpdate(
+                token, quantity.key, addToCurrent(quantity, quantity.value, current - quantity.value.current), false, quantity,
+              ))} />
           ))}
         </div>
       ))}

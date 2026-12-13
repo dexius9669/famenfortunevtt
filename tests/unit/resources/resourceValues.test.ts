@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampValue, defeatedResources, isDefeated, isSpent, resourceUpdate, restedResources, startingValue, withCurrent } from '../../../src/app/resources/resourceValues';
+import { clampValue, clampValueFor, defeatTest, defeatedResources, holdsValue, isDefeated, isSpent, resourceUpdate, restedResources, startingValue, withCurrent } from '../../../src/app/resources/resourceValues';
 import type { ResourceDefinition } from '../../../src/app/resources/resourceTypes';
 import { ARMOR, HP, STR, STRESS } from '../../mocks/resourceFixtures';
 
@@ -29,10 +29,45 @@ describe('resource values', () => {
     expect(isSpent(drains, { current: 0, max: 0 })).toBe(false);
   });
 
+  it('counts a zero limit as spent where the resource says zero is a limit', () => {
+    const wounds: ResourceDefinition = { ...fills, key: 'wounds', zeroIsLimit: true, keepsOverflow: true, defeatedWhenSpent: true };
+    expect(holdsValue(wounds, { current: 0, max: 0 })).toBe(true);
+    expect(isSpent(wounds, { current: 0, max: 0 })).toBe(true);
+    expect(isDefeated({ resources: { wounds: { current: 1.5, max: 0 } } }, [wounds])).toBe(true);
+  });
+
+  it('keeps current above the maximum only where the resource says so', () => {
+    const wounds: ResourceDefinition = { ...fills, key: 'wounds', keepsOverflow: true };
+    expect(withCurrent({ current: 4, max: 4 }, 5, true)).toEqual({ current: 5, max: 4 });
+    expect(withCurrent({ current: 4, max: 4 }, 5)).toEqual({ current: 4, max: 4 });
+    expect(clampValueFor(wounds, { current: 4.5, max: 3 })).toEqual({ current: 4.5, max: 3 });
+    expect(clampValueFor(fills, { current: 4.5, max: 3 })).toEqual({ current: 3, max: 3 });
+  });
+
+  it('caches zero-limit defeat apart from an ordinary maximum, in either registration order', () => {
+    const ordinary: ResourceDefinition = { ...fills, key: 'wounds', defeatedWhenSpent: true };
+    const zero: ResourceDefinition = { ...ordinary, zeroIsLimit: true };
+    const token = { resources: { wounds: { current: 0, max: 0 } } };
+    const first = defeatTest([ordinary])!;
+    const second = defeatTest([zero])!;
+    expect(first(token)).toBe(false);
+    expect(second(token)).toBe(true);
+    expect(defeatTest([ordinary])).toBe(first);
+    expect(defeatTest([zero])).toBe(second);
+  });
+
   it('marks a token defeated when a defeating resource is spent', () => {
     expect(isDefeated({ resources: { hp: { current: 0, max: 8 } } }, [drains, fills])).toBe(true);
     expect(isDefeated({ resources: { stress: { current: 6, max: 6 } } }, [drains, fills])).toBe(false);
     expect(isDefeated({}, [drains])).toBe(false);
+  });
+
+  it('keeps a wound above a lower hand-set maximum, and clamps every other resource', () => {
+    const wounds: ResourceDefinition = { ...fills, key: 'wounds', keepsOverflow: true };
+    expect(resourceUpdate({ resources: { wounds: { current: 4, max: 4 } } }, 'wounds', { current: 4, max: 2 }, true, wounds))
+      .toEqual({ resources: { wounds: { current: 4, max: 2 } }, overriddenMax: ['wounds'] });
+    expect(resourceUpdate({ resources: { hp: { current: 5, max: 8 } } }, 'hp', { current: 5, max: 3 }, true))
+      .toEqual({ resources: { hp: { current: 3, max: 3 } }, overriddenMax: ['hp'] });
   });
 
   it('records a hand-set maximum once and keeps other values', () => {

@@ -6,6 +6,7 @@ import { partyKey } from '../../src/app/campaigns/partyValues/partyKeys';
 import type { PartyContext } from '../../src/app/campaigns/partyValues/partyReconcile';
 import { getHistoryStore, runUntracked } from '../../src/app/stores/history';
 import { resourceUpdate } from '../../src/app/resources/resourceValues';
+import { PSIU_WOUNDS_RESOURCE } from '../../src/app/gameSystems/presets/psiu';
 import type { TokenInput } from '../../src/app/types/viewState';
 
 const CAMPAIGN = 'campaign-1';
@@ -66,6 +67,21 @@ describe('a player character\'s values in a view store', () => {
 
     history.getState().redo();
     expect([hpOf(store, a!), hpOf(store, b!), store.getState().partyValues[HP]?.current]).toEqual([12, 12, 12]);
+  });
+
+  it('keeps a PSIU wound above its limit when the campaign mirrors it into the token', () => {
+    const { app } = createInMemoryApp();
+    const store = createViewAtlasStore(app, `party-overflow-${Math.random()}`);
+    const reconciler = new PartyReconciler(store, () => [PSIU_WOUNDS_RESOURCE]);
+    reconciler.setContext({ ...context, definitions: () => [PSIU_WOUNDS_RESOURCE] });
+    const id = store.getState().addTokens([{
+      kind: 'character', x: 0, y: 0, imagePath: 'ayla.png', assetId: 'pc-ayla', resources: { wounds: { current: 4, max: 2 } },
+    } as TokenInput])[0]!;
+    runUntracked(store, () => store.setState({
+      partyValues: { ...store.getState().partyValues, [partyKey(CAMPAIGN, 'pc-ayla', 'wounds')]: { current: 5, max: 2 } },
+    }));
+    expect(store.getState().objects.tokens[id]?.resources?.wounds).toEqual({ current: 5, max: 2 });
+    reconciler.destroy();
   });
 
   it('gives a loaded scene the party\'s values without an undo step', () => {
