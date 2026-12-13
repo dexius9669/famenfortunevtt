@@ -18,18 +18,24 @@ export function withBuiltInResourceDefaults(
   presets: readonly SystemPreset[] = BUILT_IN_SYSTEM_PRESETS,
 ): ResourceDefinition[] {
   const preset = presets.find((candidate) => candidate.id === systemPresetId);
-  if (!preset?.rules.resources) return [...resources];
+  if (!preset?.rules.resources) return resources as ResourceDefinition[];
   const builtIn = new Map(preset.rules.resources.map((resource) => [resource.key, resource]));
-  return resources.map((resource) => {
+  let changed = false;
+  const next = resources.map((resource) => {
+    if (!resource || typeof resource !== 'object') return resource;
     const source = builtIn.get(resource.key);
     // A resource renamed or repointed by the user is not the built-in definition any more
     if (!source || source.field !== resource.field || source.direction !== resource.direction) return resource;
-    let next = resource;
+    let upgraded = resource;
     for (const flag of BEHAVIOUR_FLAGS) {
-      if (source[flag] === true && resource[flag] !== true) next = { ...next, [flag]: true };
+      if (source[flag] === true && resource[flag] !== true) {
+        upgraded = { ...upgraded, [flag]: true };
+        changed = true;
+      }
     }
-    return next;
+    return upgraded;
   });
+  return changed ? next : resources as ResourceDefinition[];
 }
 
 /**

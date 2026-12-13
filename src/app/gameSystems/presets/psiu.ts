@@ -9,6 +9,7 @@
  * collection-wide abstract mode.
  */
 
+import { PSIU_WEAKENING_IMMUNITY_COLOR, PSIU_WEAKENING_IMMUNITY_ICON, PSIU_WEAKENING_IMMUNITY_NAME } from '../psiuConditionMarkers';
 import type { ResourceDefinition } from '../../resources/resourceTypes';
 import type { SystemPreset } from '../../types/systemPresetTypes';
 import { PSIU_DICE_SET_ID } from '../builtInDiceSets';
@@ -61,7 +62,7 @@ export const PSIU_CONDITIONS = conditionsOf('psiu', [
   { name: 'Паралич', color: '#38bdf8', icon: 'frozen-body' },
   { name: 'Слепота', color: '#475569', icon: 'blindfold', effect: 'blinded' },
   // A table marker for a bestiary immunity, not a PSIU condition: it suppresses the derived Ослабление badge.
-  { name: 'Невосприимчивость к Ослаблению', color: '#334155', icon: 'guard' },
+  { name: PSIU_WEAKENING_IMMUNITY_NAME, color: PSIU_WEAKENING_IMMUNITY_COLOR, icon: PSIU_WEAKENING_IMMUNITY_ICON },
 ]);
 
 export const PSIU: SystemPreset = {

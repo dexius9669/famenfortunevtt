@@ -4,6 +4,7 @@ import { parseResourceDefinitions } from '../../../src/app/resources/resourceDef
 import { BUILT_IN_SYSTEM_PRESETS } from '../../../src/app/gameSystems/builtInPresets';
 import { PSIU_STRESS_RESOURCE, PSIU_WOUNDS_RESOURCE } from '../../../src/app/gameSystems/presets/psiu';
 import { parseCollectionFile } from '../../../src/app/services/library/collectionFile';
+import { withPsiuCollectionDefaults } from '../../../src/app/psiu/compatibility';
 
 describe('legacyCollectionResources', () => {
   it('takes the recorded preset first', () => {
@@ -78,7 +79,7 @@ describe('legacyCollectionResources', () => {
     expect(old[0]).not.toHaveProperty('fractional');
   });
 
-  it('upgrades a PSIU collection.json while reading it, leaving every other setting alone', () => {
+  it('keeps parseCollectionFile() lossless, then upgrades PSIU settings outside the parser', () => {
     const oldResources = [PSIU_WOUNDS_RESOURCE, PSIU_STRESS_RESOURCE].map((definition) => {
       const copy = { ...definition };
       delete copy.fractional;
@@ -86,22 +87,32 @@ describe('legacyCollectionResources', () => {
       delete copy.zeroIsLimit;
       return copy;
     });
+    const futureResource = { ...oldResources[0]!, futureResourceField: 'kept' };
     const text = JSON.stringify({
-      format: 1, uid: 'uid', version: 1, tags: {}, createdAt: 1, modifiedAt: 1,
+      format: 1, uid: 'uid', version: 1, tags: {}, createdAt: 1, modifiedAt: 1, futureTopField: 'kept',
       settings: {
         conditions: [{ id: 'psiu-ослабление', name: 'Ослабление', color: '#b45309' }],
         systemPresetId: 'builtin:psiu',
         gridDefaults: { unitType: 'meters', unitDistance: 1.5, measurementMode: 'metric' },
-        resources: oldResources,
+        resources: [futureResource, oldResources[1]!],
+        futureSettingField: 'kept',
       },
     });
     const parsed = parseCollectionFile(text, 'PSIU Test');
-    expect(parsed?.value.settings.resources).toMatchObject([
-      { key: 'wounds', name: 'Ранения', fractional: true, keepsOverflow: true, zeroIsLimit: true },
-      { key: 'stress', name: 'Напряжение', keepsOverflow: true, zeroIsLimit: true },
+    expect(parsed?.value).toMatchObject({ futureTopField: 'kept' });
+    expect((parsed?.value.settings as unknown as Record<string, unknown>).futureSettingField).toBe('kept');
+    expect(parsed?.value.settings.resources).toEqual([futureResource, oldResources[1]]);
+    expect(parsed?.value.settings.resources?.[0]).not.toHaveProperty('fractional');
+
+    const upgraded = withPsiuCollectionDefaults(parsed!.value.settings);
+    expect(upgraded.resources).toMatchObject([
+      { key: 'wounds', fractional: true, keepsOverflow: true, zeroIsLimit: true, futureResourceField: 'kept' },
+      { key: 'stress', keepsOverflow: true, zeroIsLimit: true },
     ]);
-    expect(parsed?.value.settings.conditions).toEqual([{ id: 'psiu-ослабление', name: 'Ослабление', color: '#b45309' }]);
-    expect(parsed?.value.settings.gridDefaults).toEqual({ unitType: 'meters', unitDistance: 1.5, measurementMode: 'metric' });
+    expect((upgraded as unknown as Record<string, unknown>).futureSettingField).toBe('kept');
+    expect(upgraded.conditions.map((condition) => condition.id)).toEqual([
+      'psiu-ослабление', 'psiu-невосприимчивость-к-ослаблению',
+    ]);
   });
 
   it('never reads more resources than a token shows, wherever the settings came from', () => {

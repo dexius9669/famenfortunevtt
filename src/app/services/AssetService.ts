@@ -1,3 +1,4 @@
+import { withPsiuCollectionDefaults } from '../psiu/compatibility';
 import { withBuiltInResourceDefaults } from '../resources/collectionResources';
 import { parseResourceDefinitions } from '../resources/resourceDefinitions';
 import { wasTokenRegistrationSaved } from './assetRegistrationRecovery';
@@ -499,12 +500,14 @@ export class AssetService {
       }
       // Bundles and hand-edited indexes can carry anything, so stored resources are checked.
       // Collections without any read as their preset's (`collectionResources`).
+      const beforeSettings = collection.settings;
       if (collection.settings.resources !== undefined) {
         const parsed = parseResourceDefinitions(collection.settings.resources);
-        const upgraded = withBuiltInResourceDefaults(parsed, collection.settings.systemPresetId);
-        if (JSON.stringify(upgraded) !== JSON.stringify(parsed)) needsSave = true;
-        collection.settings.resources = upgraded;
+        collection.settings.resources = withBuiltInResourceDefaults(parsed, collection.settings.systemPresetId);
       }
+      const upgradedSettings = withPsiuCollectionDefaults(collection.settings);
+      if (JSON.stringify(upgradedSettings) !== JSON.stringify(beforeSettings)) needsSave = true;
+      collection.settings = upgradedSettings;
     }
 
     // Older imports could reuse a taken name; numbering them keeps every collection distinguishable.

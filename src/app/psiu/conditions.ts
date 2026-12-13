@@ -4,11 +4,18 @@
 
 import type { ResourceHolder } from '../resources/resourceTypes';
 import type { TokenConditionState } from '../utils/conditionValues';
+import { PSIU_WEAKENING_IMMUNITY_CONDITION_ID } from '../gameSystems/psiuConditionMarkers';
+
+export {
+  PSIU_WEAKENING_IMMUNITY_CONDITION,
+  PSIU_WEAKENING_IMMUNITY_CONDITION_ID,
+  PSIU_WEAKENING_IMMUNITY_COLOR,
+  PSIU_WEAKENING_IMMUNITY_ICON,
+  PSIU_WEAKENING_IMMUNITY_NAME,
+} from '../gameSystems/psiuConditionMarkers';
 
 /** The stored Ослабление condition; its id is fixed because tokens record it. */
 export const PSIU_WEAKENED_CONDITION_ID = 'psiu-ослабление';
-/** An explicit table marker: a creature whose rules say it is immune to Ослабление. */
-export const PSIU_WEAKENING_IMMUNITY_CONDITION_ID = 'psiu-невосприимчивость-к-ослаблению';
 
 /** Whether the token carries the Referee's explicit immunity marker. */
 export function weakeningSuppressed(token: TokenConditionState): boolean {
