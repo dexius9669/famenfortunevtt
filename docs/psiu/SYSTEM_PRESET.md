@@ -229,7 +229,7 @@ PSIU объявляет весь раунд одновременно и разр
 - Сфокусированные тесты 0.4.1 (psiu, resourceInput, resourceValues, psiuSystem,
   tokenResourceControls, statblockTokenResources, conditionBadges,
   collectionResources, partyReconciler, online book resources, statblock sheet,
-  compatibility) — 17 файлов, 178 тестов, все прошли.
+  compatibility, assetService.psiuMigration) — 19 файлов, 186 тестов, все прошли.
 - `eslint` по изменённым исходникам и тестам — чистый; `check:sizes` и
   `check:boundaries` — успешно.
 - `npm run build:ci` — успешно.

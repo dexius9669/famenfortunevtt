@@ -1,6 +1,6 @@
 import { withPsiuCollectionDefaults } from '../psiu/compatibility';
 import { withBuiltInResourceDefaults } from '../resources/collectionResources';
-import { parseResourceDefinitions } from '../resources/resourceDefinitions';
+import { parseStoredResourceDefinitions } from '../resources/resourceDefinitions';
 import { wasTokenRegistrationSaved } from './assetRegistrationRecovery';
 import { SettingsService } from './SettingsService';
 import { App, TFile, TFolder } from 'obsidian';
@@ -500,13 +500,13 @@ export class AssetService {
       }
       // Bundles and hand-edited indexes can carry anything, so stored resources are checked.
       // Collections without any read as their preset's (`collectionResources`).
-      const beforeSettings = collection.settings;
+      const beforeSettings = JSON.stringify(collection.settings);
       if (collection.settings.resources !== undefined) {
-        const parsed = parseResourceDefinitions(collection.settings.resources);
+        const parsed = parseStoredResourceDefinitions(collection.settings.resources);
         collection.settings.resources = withBuiltInResourceDefaults(parsed, collection.settings.systemPresetId);
       }
       const upgradedSettings = withPsiuCollectionDefaults(collection.settings);
-      if (JSON.stringify(upgradedSettings) !== JSON.stringify(beforeSettings)) needsSave = true;
+      if (JSON.stringify(upgradedSettings) !== beforeSettings) needsSave = true;
       collection.settings = upgradedSettings;
     }
 

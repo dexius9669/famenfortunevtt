@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftResourceKey, parseResourceDefinition, parseResourceDefinitions, resourceKey, sameResourceDefinitions, withFinalKeys } from '../../../src/app/resources/resourceDefinitions';
+import { draftResourceKey, parseResourceDefinition, parseResourceDefinitions, parseStoredResourceDefinitions, resourceKey, sameResourceDefinitions, withFinalKeys } from '../../../src/app/resources/resourceDefinitions';
 
 describe('resource definitions', () => {
   it('derives a stable key from the name', () => {
@@ -26,6 +26,12 @@ describe('resource definitions', () => {
     const parsed = parseResourceDefinitions(stored);
     expect(parsed.map((d) => d.key)).toEqual(['hp', 'str', 'ammo', 'luck', 'mana', 'grit']);
     expect(parsed[0]).not.toHaveProperty('look');
+  });
+
+  it('keeps unknown fields on valid definitions and still drops broken ones', () => {
+    const valid = { key: 'ammo', name: 'Ammo', field: 'ammo', direction: 'drains', color: '#f59e0b', visibleToPlayers: false, futureField: 'kept' };
+    expect(parseStoredResourceDefinitions([valid, { key: 'broken' }, null])).toEqual([valid]);
+    expect(parseStoredResourceDefinitions([{ ...valid, direction: 'sideways' }])).toEqual([]);
   });
 
   it('compares definitions by content and order', () => {

@@ -109,15 +109,36 @@ export function parseResourceDefinition(raw: unknown): ResourceDefinition | null
   };
 }
 
-/** The valid definitions of a stored list, without duplicates; a token shows no more than the first `MAX_RESOURCES`. */
-export function parseResourceDefinitions(raw: unknown): ResourceDefinition[] {
+const RESOURCE_FIELDS: ReadonlySet<string> = new Set([
+  'key', 'name', 'field', 'direction', 'color', 'defeatedWhenSpent', 'fractional', 'keepsOverflow',
+  'zeroIsLimit', 'visibleToPlayers', 'visibleOnSide', 'slot',
+]);
+
+/** The valid definitions of a stored list, with unknown fields of a newer format kept when `keepUnknown`. */
+function readResourceDefinitions(raw: unknown, keepUnknown: boolean): ResourceDefinition[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
-  return raw.map(parseResourceDefinition).filter((d): d is ResourceDefinition => {
-    if (!d || seen.has(d.key)) return false;
-    seen.add(d.key);
-    return true;
+  return raw.flatMap((item): ResourceDefinition[] => {
+    const parsed = parseResourceDefinition(item);
+    if (!parsed || seen.has(parsed.key)) return [];
+    seen.add(parsed.key);
+    if (!keepUnknown || !item || typeof item !== 'object') return [parsed];
+    const extras = Object.fromEntries(Object.entries(item as Record<string, unknown>).filter(([key]) => !RESOURCE_FIELDS.has(key)));
+    return [Object.keys(extras).length > 0 ? { ...parsed, ...extras } : parsed];
   }).slice(0, MAX_RESOURCES);
+}
+
+/** The valid definitions of a stored list, without duplicates; a token shows no more than the first `MAX_RESOURCES`. */
+export function parseResourceDefinitions(raw: unknown): ResourceDefinition[] {
+  return readResourceDefinitions(raw, false);
+}
+
+/**
+ * The same validation as `parseResourceDefinitions`, but fields a newer Atlas added are kept on
+ * the definition. Used where the definition is written back, so migration cannot drop them.
+ */
+export function parseStoredResourceDefinitions(raw: unknown): ResourceDefinition[] {
+  return readResourceDefinitions(raw, true);
 }
 
 /** Whether two definitions play the same. What players see is the table's choice, not the game's rules. */
