@@ -1,4 +1,6 @@
 import type { AssetMetadata, CollectionMetadata } from '../AssetService';
+import { withBuiltInResourceDefaults } from '../../resources/collectionResources';
+import { parseResourceDefinitions } from '../../resources/resourceDefinitions';
 import { isRecord } from '../../utils/guards';
 
 /** The format of `collection.json` and `library.json` this version writes; a higher one comes from a newer Atlas and is never rewritten. */
@@ -45,13 +47,23 @@ export function parseCollectionFile(text: string, id: string): ParsedLibraryFile
   if (!parsed || typeof parsed.uid !== 'string' || !parsed.uid) return null;
   const { format: _format, ...fields } = parsed;
   const createdAt = typeof fields.createdAt === 'number' ? fields.createdAt : 0;
+  const settings = isRecord(fields.settings) ? fields.settings : { conditions: [] };
+  const storedResources = settings.resources;
   const collection: Record<string, unknown> = {
     ...fields,
     id,
     version: typeof fields.version === 'number' ? fields.version : 1,
     name: id,
     tags: isRecord(fields.tags) ? fields.tags : {},
-    settings: isRecord(fields.settings) ? fields.settings : { conditions: [] },
+    settings: Array.isArray(storedResources)
+      ? {
+          ...settings,
+          resources: withBuiltInResourceDefaults(
+            parseResourceDefinitions(storedResources),
+            typeof settings.systemPresetId === 'string' ? settings.systemPresetId : undefined,
+          ),
+        }
+      : settings,
     createdAt,
     modifiedAt: typeof fields.modifiedAt === 'number' ? fields.modifiedAt : createdAt,
   };

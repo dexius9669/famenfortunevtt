@@ -1,5 +1,6 @@
 import type { App } from 'obsidian';
 import { characterOf, libraryTokenOf, type PlacedTokenSource } from '../../characters/playerCharacters';
+import type { ResourceDefinition } from '../../resources/resourceTypes';
 import type { TokenAsset } from '../../services/AssetService';
 import type { ViewAtlasStore } from '../../storeFactory';
 import { runUntracked } from '../../stores/history';
@@ -87,9 +88,9 @@ export class PartySync {
   }
 
   /** Keeps the store's player characters' values with the played campaign's from now on. */
-  registerStore(viewId: string, store: ViewAtlasStore): void {
+  registerStore(viewId: string, store: ViewAtlasStore, definitions?: () => readonly ResourceDefinition[]): void {
     this.unregisterStore(viewId);
-    const reconciler = new PartyReconciler(store);
+    const reconciler = new PartyReconciler(store, definitions);
     const unsubscribe = store.subscribe((state) => state.partyValues, (values) => this.storeChanged(viewId, values));
     this.views.set(viewId, { store, reconciler, unsubscribe });
     if (this.campaignId !== null) {

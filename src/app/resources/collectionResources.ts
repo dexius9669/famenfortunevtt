@@ -5,6 +5,33 @@ import type { SystemPreset } from '../types/systemPresetTypes';
 import { HP_RESOURCE, withLegacyBars } from './resourceDefinitions';
 import { MAX_RESOURCES, type ResourceDefinition } from './resourceTypes';
 
+const BEHAVIOUR_FLAGS = ['fractional', 'keepsOverflow', 'zeroIsLimit'] as const;
+
+/**
+ * A stored definition with the behaviour its built-in system added after the collection was saved.
+ * Only `true` flags are added; names, colours, sockets, visibility and every other value stay as the
+ * user set them, so running this again changes nothing.
+ */
+export function withBuiltInResourceDefaults(
+  resources: readonly ResourceDefinition[],
+  systemPresetId: string | undefined,
+  presets: readonly SystemPreset[] = BUILT_IN_SYSTEM_PRESETS,
+): ResourceDefinition[] {
+  const preset = presets.find((candidate) => candidate.id === systemPresetId);
+  if (!preset?.rules.resources) return [...resources];
+  const builtIn = new Map(preset.rules.resources.map((resource) => [resource.key, resource]));
+  return resources.map((resource) => {
+    const source = builtIn.get(resource.key);
+    // A resource renamed or repointed by the user is not the built-in definition any more
+    if (!source || source.field !== resource.field || source.direction !== resource.direction) return resource;
+    let next = resource;
+    for (const flag of BEHAVIOUR_FLAGS) {
+      if (source[flag] === true && resource[flag] !== true) next = { ...next, [flag]: true };
+    }
+    return next;
+  });
+}
+
 /**
  * The resources of a collection. One saved before resources existed reads as its
  * preset's with the secondary bar its default widgets switched on, until
@@ -13,8 +40,9 @@ import { MAX_RESOURCES, type ResourceDefinition } from './resourceTypes';
 export function collectionResources(
   settings: Pick<CollectionSettings, 'resources' | 'defaultWidgets' | 'systemPresetId'>,
 ): ResourceDefinition[] {
+  const stored = settings.resources ?? legacyCollectionResources(settings, BUILT_IN_SYSTEM_PRESETS);
   // Capped here too: settings can arrive without passing the index's parser (an import in this session)
-  return (settings.resources ?? legacyCollectionResources(settings, BUILT_IN_SYSTEM_PRESETS)).slice(0, MAX_RESOURCES);
+  return withBuiltInResourceDefaults(stored, settings.systemPresetId).slice(0, MAX_RESOURCES);
 }
 
 /**

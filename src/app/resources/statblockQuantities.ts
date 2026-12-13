@@ -61,7 +61,7 @@ export function tokenQuantities(
     quantities.set(definition.key, {
       key: definition.key, label: definition.name, value,
       fills: definition.direction === 'fills',
-      boxes: tracked && value.max > 0 && fitsBoxes(value.max) && Number.isInteger(value.current),
+      boxes: tracked && value.max > 0 && value.current <= value.max && fitsBoxes(value.max) && Number.isInteger(value.current),
       ...(definition.keepsOverflow === true && { keepsOverflow: true }),
     });
   }

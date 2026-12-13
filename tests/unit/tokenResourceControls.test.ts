@@ -113,6 +113,24 @@ describe('resource bar controls', () => {
     } finally { controls.destroy(); viewport.destroy(); }
   });
 
+  it('keeps an overflow value through current edits and direct input', () => {
+    const { controls, viewport, hits, press, minus, commit, stored } = mount(
+      { wounds: { current: 5, max: 2 } }, [PSIU_WOUNDS_RESOURCE]);
+    try {
+      press(minus(hits[0]!));
+      expect(stored().resources?.wounds).toEqual({ current: 4, max: 2 });
+      press(hits[0]!);
+      commit('-0.5');
+      expect(stored().resources?.wounds).toEqual({ current: 3.5, max: 2 });
+      press(hits[0]!);
+      commit('-2');
+      expect(stored().resources?.wounds).toEqual({ current: 1.5, max: 2 });
+      press(hits[0]!);
+      commit('5');
+      expect(stored().resources?.wounds).toEqual({ current: 5, max: 2 });
+    } finally { controls.destroy(); viewport.destroy(); }
+  });
+
   it('steps wounds down through a lowered limit, never adding more above it', () => {
     const { controls, viewport, hits, press, minus, plus, stored } = mount(
       { wounds: { current: 4, max: 3 } }, [PSIU_WOUNDS_RESOURCE]);

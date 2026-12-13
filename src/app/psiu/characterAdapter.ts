@@ -10,12 +10,28 @@ import type { PsiuCharacterProjection, PsiuCharacterSource } from './characterTy
 import { canRaiseWounds, healthStatus, initialWoundLimit, weakened, woundLimit } from './health';
 import { exhausted, hasStressResource, strainLimit } from './stress';
 
+/** The character is not the completed record the projection contract expects. */
+export class PsiuCharacterProjectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PsiuCharacterProjectionError';
+  }
+}
+
 /**
  * The values a PSIU Character projects into Atlas: the statblock fields `wound_limit` and `stress_limit`
  * (the latter only with an art) and the token resources `wounds` and `stress`. Current values are the
  * character's, not a resource bar's.
+ *
+ * Only a completed character (`campaign`) is supported. In `creation`, the reference `arts()` derives
+ * arts from education; this adapter does not carry that engine and will not guess a partial list.
  */
 export function projectCharacter(character: PsiuCharacterSource): PsiuCharacterProjection {
+  if (character.mode !== 'campaign') {
+    throw new PsiuCharacterProjectionError(
+      'Проекция PSIU поддерживает только завершённого Персонажа (campaign). Искусства, выведенные из начального образования, должен подготовить character engine.',
+    );
+  }
   const hasStress = hasStressResource(character);
   const stressLimit = hasStress ? strainLimit(character) : null;
   return {

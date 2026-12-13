@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampValue, clampValueFor, defeatedResources, holdsValue, isDefeated, isSpent, resourceUpdate, restedResources, startingValue, withCurrent } from '../../../src/app/resources/resourceValues';
+import { clampValue, clampValueFor, defeatTest, defeatedResources, holdsValue, isDefeated, isSpent, resourceUpdate, restedResources, startingValue, withCurrent } from '../../../src/app/resources/resourceValues';
 import type { ResourceDefinition } from '../../../src/app/resources/resourceTypes';
 import { ARMOR, HP, STR, STRESS } from '../../mocks/resourceFixtures';
 
@@ -42,6 +42,18 @@ describe('resource values', () => {
     expect(withCurrent({ current: 4, max: 4 }, 5)).toEqual({ current: 4, max: 4 });
     expect(clampValueFor(wounds, { current: 4.5, max: 3 })).toEqual({ current: 4.5, max: 3 });
     expect(clampValueFor(fills, { current: 4.5, max: 3 })).toEqual({ current: 3, max: 3 });
+  });
+
+  it('caches zero-limit defeat apart from an ordinary maximum, in either registration order', () => {
+    const ordinary: ResourceDefinition = { ...fills, key: 'wounds', defeatedWhenSpent: true };
+    const zero: ResourceDefinition = { ...ordinary, zeroIsLimit: true };
+    const token = { resources: { wounds: { current: 0, max: 0 } } };
+    const first = defeatTest([ordinary])!;
+    const second = defeatTest([zero])!;
+    expect(first(token)).toBe(false);
+    expect(second(token)).toBe(true);
+    expect(defeatTest([ordinary])).toBe(first);
+    expect(defeatTest([zero])).toBe(second);
   });
 
   it('marks a token defeated when a defeating resource is spent', () => {

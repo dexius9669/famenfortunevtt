@@ -14,9 +14,11 @@ describe('PSIU resource persistence', () => {
     const store = createViewAtlasStore(app, 'psiu-resource-test');
     store.setState({ mapPath: path, mapLoaded: true });
     const resources = { wounds: { current: 1.5, max: 3 }, stress: { current: 5, max: 3 } };
-    const [id] = store.getState().addTokens([{
-      kind: 'character', x: 10, y: 20, imagePath: 'psiu-creature.png', name: 'Гоблин', resources,
-    } as never]);
+    const overflow = { wounds: { current: 5, max: 2 } };
+    const [id, overflowId] = store.getState().addTokens([
+      { kind: 'character', x: 10, y: 20, imagePath: 'psiu-creature.png', name: 'Гоблин', resources } as never,
+      { kind: 'character', x: 70, y: 20, imagePath: 'psiu-creature.png', name: 'Гоблин 2', resources: overflow } as never,
+    ]);
 
     await (store as typeof store & { flushStorage: () => Promise<void> }).flushStorage();
     await waitFor(() => expect(files.has(getDataFilePath(path))).toBe(true));
@@ -26,11 +28,13 @@ describe('PSIU resource persistence', () => {
       stress: resources.stress,
       maxStress: resources.stress.max,
     });
+    expect(saved.state.objects.tokens[overflowId!]).toMatchObject({ statblockResources: { wounds: overflow.wounds } });
 
     const reopened = createViewAtlasStore(app, 'psiu-resource-reopened');
     reopened.getState().setPersistenceEnabled(false);
     reopened.getState().setMapPath(path);
     await reopened.persist.rehydrate();
     expect(reopened.getState().objects.tokens[id!]!.resources).toEqual(resources);
+    expect(reopened.getState().objects.tokens[overflowId!]!.resources).toEqual(overflow);
   });
 });

@@ -24,6 +24,11 @@ describe('projecting the reference engine fixtures', () => {
     });
   });
 
+  it('refuses a character still in creation: education-derived arts are not materialized', () => {
+    const creating = { ...fixture('maguss-v3'), mode: 'creation' as const };
+    expect(() => projectCharacter(creating)).toThrow(/заверш|creation|campaign/i);
+  });
+
   it('reads the same real-schema record without writing to it', () => {
     const c = fixture('albert-v3');
     const before = JSON.stringify(c);

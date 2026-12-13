@@ -68,7 +68,8 @@ const defeatTests = new Map<string, (token: ResourceHolder) => boolean>();
 export function defeatTest(definitions: readonly ResourceDefinition[]): ((token: ResourceHolder) => boolean) | undefined {
   const defeating = definitions.filter((definition) => definition.defeatedWhenSpent === true);
   if (defeating.length === 0) return undefined;
-  const key = JSON.stringify(defeating.map(({ key: resource, direction }) => [resource, direction]));
+  const key = JSON.stringify(defeating.map(({ key: resource, direction, zeroIsLimit }) =>
+    [resource, direction, zeroIsLimit === true]));
   let test = defeatTests.get(key);
   if (!test) defeatTests.set(key, test = (token) => isDefeated(token, defeating));
   return test;
@@ -80,8 +81,9 @@ export function isKillable(token: ResourceHolder, definitions: readonly Resource
 }
 
 /**
- * The token update that sets one resource; a hand-set maximum is remembered in `overriddenMax`. It carries the
- * whole `resources` record, so `token` is the one the store holds now: one read earlier writes its other values back.
+ * The token update that sets one resource, bounded by its definition: a resource that keeps overflow may stand
+ * above its maximum. A hand-set maximum is remembered in `overriddenMax`. It carries the whole `resources`
+ * record, so `token` is the one the store holds now: one read earlier writes its other values back.
  */
 export function resourceUpdate(
   token: ResourceHolder,
@@ -90,7 +92,7 @@ export function resourceUpdate(
   maxEdited: boolean,
   definition: Pick<ResourceDefinition, 'keepsOverflow'> = {},
 ): { resources: Record<string, ResourceValue>; overriddenMax?: string[] } {
-  const bounded = maxEdited ? clampValueFor(definition, next) : clampValue(next);
+  const bounded = clampValueFor(definition, next);
   const resources = { ...token.resources, [key]: bounded };
   const overridden = token.overriddenMax ?? [];
   if (!maxEdited || overridden.includes(key)) return { resources };

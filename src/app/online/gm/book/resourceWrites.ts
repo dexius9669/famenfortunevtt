@@ -1,5 +1,5 @@
 import type { ResourceDefinition } from '../../../resources/resourceTypes';
-import { resourceUpdate, withCurrent } from '../../../resources/resourceValues';
+import { resourceUpdate, withCurrentFor } from '../../../resources/resourceValues';
 import type { ViewState } from '../../../types/viewState';
 import type { Timers } from '../companionTimers.ts';
 import { editableValue, withMaxValue, type ResourceEdit } from './resourceEdit.ts';
@@ -36,9 +36,10 @@ const loaded = (state: ResourceWriteState): boolean => playable(state);
 
 /**
  * Players' edits of their characters' resources on the shared scene, written as the GM's own: one
- * undo step each, through `resourceUpdate` on the token as the store holds it then, clamped to the
- * resource's range. A maximum the player set by hand is remembered as the GM's would be
- * (`overriddenMax`); one the token takes from its note is not. While anyone holds tokens (the GM's
+ * undo step each, through `resourceUpdate` on the token as the store holds it then, bounded by the
+ * resource's definition (a resource that keeps overflow is not cut by a lower limit). A maximum the
+ * player set by hand is remembered as the GM's would be (`overriddenMax`); one the token takes from
+ * its note is not. While anyone holds tokens (the GM's
  * drag, a player's drag: a write would join that drag's undo step) an edit waits, the latest of each
  * token and resource, and is taken once the hold has ended, checked again: the token must still be
  * its sender's and the resource one they may change. An edit that is not taken is answered with null.
@@ -100,13 +101,17 @@ export class ResourceWrites {
     const state = this.store.getState();
     const token = state.objects.tokens[edit.tokenId];
     const { max } = edit;
-    const value = token === undefined || !loaded(state) || this.ports.ownerOf(edit.tokenId) !== edit.from ? null : editableValue(token, this.ports.definitions(), edit.key, edit.tracked, max !== undefined);
+    const definitions = this.ports.definitions();
+    const overflow = { keepsOverflow: edit.keepsOverflow === true };
+    const value = token === undefined || !loaded(state) || this.ports.ownerOf(edit.tokenId) !== edit.from ? null : editableValue(token, definitions, edit.key, edit.tracked, max !== undefined);
     if (token === undefined || value === null) return answer(null);
-    const next = max === undefined ? withCurrent(value, edit.current) : withMaxValue(value, edit.current, max.value, max.fixed);
+    const next = max === undefined
+      ? withCurrentFor(overflow, value, edit.current)
+      : withMaxValue(value, edit.current, max.value, max.fixed, overflow);
     const byHand = max?.route.kind === 'hand';
     const newlyByHand = byHand && token.overriddenMax?.includes(edit.key) !== true;
     if (next.current !== value.current || next.max !== value.max || newlyByHand) {
-      const update = resourceUpdate(token, edit.key, next, byHand);
+      const update = resourceUpdate(token, edit.key, next, byHand, overflow);
       this.store.setState((draft) => {
         const live = draft.objects.tokens[edit.tokenId];
         if (live !== undefined) Object.assign(live, update);

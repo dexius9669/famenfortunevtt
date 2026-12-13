@@ -2,7 +2,7 @@ import type { BookResourceMessage } from '../../protocol/index.ts';
 import type { PlacedTokenSource } from '../../../characters/playerCharacters';
 import type { ResourceDefinition, ResourceHolder, ResourceValue } from '../../../resources/resourceTypes';
 import { trackedResources } from '../../../resources/trackedResources';
-import { clampValue, holdsValue } from '../../../resources/resourceValues';
+import { clampValueFor, holdsValue } from '../../../resources/resourceValues';
 import { visibleResources } from '../../../resources/visibleResources';
 import type { ResolvedStatblock } from '../../../statblocks/model/resolvedTypes';
 import type { BookScene } from './bookScene.ts';
@@ -19,15 +19,15 @@ export interface MaxEdit {
 /**
  * A player's edit of their own character's resource, checked: written to the token in the shared
  * scene (`token`), or, while that scene holds no token of the character, to the values the played
- * campaign keeps of it (`character`). `current` is as the player sent it; the writer clamps it to
- * the value it writes over. A number the character's statblock tracks carries the value its sheet
+ * campaign keeps of it (`character`). `current` is as the player sent it; the writer bounds it by
+ * the value's definition, keeping overflow where the definition does. A number the character's statblock tracks carries the value its sheet
  * offered (`tracked`): its maximum is the note's, and where nothing holds it yet it starts there.
  * With `max` the player set the maximum too; a maximum of the note (`route.kind === 'note'`) is
  * written there, and the token or the campaign take it as their own only by hand.
  */
 export type ResourceEdit =
-  | { readonly kind: 'token'; readonly from: string; readonly tokenId: string; readonly key: string; readonly current: number; readonly tracked?: ResourceValue; readonly max?: MaxEdit }
-  | { readonly kind: 'character'; readonly from: string; readonly placed: PlacedTokenSource; readonly key: string; readonly current: number; readonly tracked?: ResourceValue; readonly max?: MaxEdit };
+  | { readonly kind: 'token'; readonly from: string; readonly tokenId: string; readonly key: string; readonly current: number; readonly tracked?: ResourceValue; readonly max?: MaxEdit; readonly keepsOverflow?: true }
+  | { readonly kind: 'character'; readonly from: string; readonly placed: PlacedTokenSource; readonly key: string; readonly current: number; readonly tracked?: ResourceValue; readonly max?: MaxEdit; readonly keepsOverflow?: true };
 
 /**
  * The value a player may change of their own character's resource: one its token holds
@@ -41,9 +41,18 @@ export function editableValue(token: ResourceHolder, definitions: readonly Resou
   return shown === undefined || (shown.definition.direction === 'static' && !withMax) ? null : shown.value;
 }
 
-/** A value with the maximum a player set: its current value kept within it, a fixed value (`fixed`) that number alone. */
-export function withMaxValue(value: ResourceValue, current: number, max: number, fixed: boolean): ResourceValue {
-  return clampValue({ current: fixed ? max : Number.isFinite(current) ? current : value.current, max });
+/**
+ * A value with the maximum a player set: its current value kept within it, a fixed value (`fixed`)
+ * that number alone, unless the resource keeps overflow and the taken value stands above the limit.
+ */
+export function withMaxValue(
+  value: ResourceValue,
+  current: number,
+  max: number,
+  fixed: boolean,
+  definition: Pick<ResourceDefinition, 'keepsOverflow'> = {},
+): ResourceValue {
+  return clampValueFor(definition, { current: fixed ? max : Number.isFinite(current) ? current : value.current, max });
 }
 
 /** Where the maximum of the number the character's note tracks under `key` is written; null where it tracks none or the player may not set it. */
@@ -91,7 +100,11 @@ export function checkResourceEdit(
   const tracked = definition !== undefined && holding !== undefined && holdsValue(definition, holding) ? undefined : { current: offered.current, max: offered.max };
   const max = maxEditOf(message, character, definitions, token, resolved);
   if (max === null) return null;
-  const extra = { ...(tracked && { tracked }), ...(max && { max }) };
+  const extra = {
+    ...(tracked && { tracked }),
+    ...(max && { max }),
+    ...(definition?.keepsOverflow === true && { keepsOverflow: true as const }),
+  };
   if (scene === null || token === undefined) return { kind: 'character', from, placed: character.placed, key, current, ...extra };
   if (ownerOf(character.tokenId) !== from || (!tracked && editableValue(token, scene.resources, key, undefined, max !== undefined) === null)) return null;
   return { kind: 'token', from, tokenId: character.tokenId, key, current, ...extra };

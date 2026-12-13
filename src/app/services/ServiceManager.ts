@@ -21,6 +21,8 @@ import { SoundEffectService } from './SoundEffectService';
 import { DiceToastObserver } from './DiceToastObserver';
 import type { ViewAtlasStore } from '../storeFactory';
 import { PartySync } from '../campaigns/partyValues/PartySync';
+import { mapResources } from '../resources/collectionResources';
+import { rulesLookup } from './mapRules';
 import { openedDirector } from '../soundDirector/directorRegistry';
 import { pictureView } from '../pixi/mosaicCanvas/levelOfDetail';
 
@@ -107,7 +109,7 @@ export class ServiceManager {
     }
 
     // The played campaign's player characters show one set of values in every view
-    PartySync.forApp(app)?.registerStore(this.viewId, store);
+    PartySync.forApp(app)?.registerStore(this.viewId, store, () => mapResources(rulesLookup(app), store.getState().mapPath));
     openedDirector(app)?.joinView(this.viewId, store);
     
   }

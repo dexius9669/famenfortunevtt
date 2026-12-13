@@ -1,3 +1,4 @@
+import { withBuiltInResourceDefaults } from '../resources/collectionResources';
 import { parseResourceDefinitions } from '../resources/resourceDefinitions';
 import { wasTokenRegistrationSaved } from './assetRegistrationRecovery';
 import { SettingsService } from './SettingsService';
@@ -499,7 +500,10 @@ export class AssetService {
       // Bundles and hand-edited indexes can carry anything, so stored resources are checked.
       // Collections without any read as their preset's (`collectionResources`).
       if (collection.settings.resources !== undefined) {
-        collection.settings.resources = parseResourceDefinitions(collection.settings.resources);
+        const parsed = parseResourceDefinitions(collection.settings.resources);
+        const upgraded = withBuiltInResourceDefaults(parsed, collection.settings.systemPresetId);
+        if (JSON.stringify(upgraded) !== JSON.stringify(parsed)) needsSave = true;
+        collection.settings.resources = upgraded;
       }
     }
 

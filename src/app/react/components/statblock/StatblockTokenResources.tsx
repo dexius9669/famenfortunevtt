@@ -61,7 +61,7 @@ function ResourceControl({ quantity, onChange }: {
           </LabelTooltip>
           <div className="atlas-sb-token-gauge" role="meter" aria-labelledby={labelId}
             aria-valuemin={0} aria-valuemax={max} aria-valuenow={current}>
-            <span className="atlas-sb-token-gauge-fill" style={{ width: `${max > 0 ? current / max * 100 : 0}%` }} />
+            <span className="atlas-sb-token-gauge-fill" style={{ width: `${max > 0 ? Math.min(100, Math.max(0, current / max * 100)) : 0}%` }} />
             <span className="atlas-sb-token-gauge-value">{current} / {max}</span>
           </div>
           <LabelTooltip label={t('statblock.increase', { label })}>

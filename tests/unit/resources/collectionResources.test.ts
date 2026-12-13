@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { collectionResources, legacyCollectionResources, mapResources } from '../../../src/app/resources/collectionResources';
 import { parseResourceDefinitions } from '../../../src/app/resources/resourceDefinitions';
 import { BUILT_IN_SYSTEM_PRESETS } from '../../../src/app/gameSystems/builtInPresets';
+import { PSIU_STRESS_RESOURCE, PSIU_WOUNDS_RESOURCE } from '../../../src/app/gameSystems/presets/psiu';
+import { parseCollectionFile } from '../../../src/app/services/library/collectionFile';
 
 describe('legacyCollectionResources', () => {
   it('takes the recorded preset first', () => {
@@ -50,6 +52,56 @@ describe('legacyCollectionResources', () => {
     expect(collectionResources({ conditions: [], systemPresetId: 'builtin:daggerheart' }).map((d) => d.key)).toEqual(['hp', 'stress']);
     expect(collectionResources({ conditions: [] }).map((d) => d.key)).toEqual(['hp']);
     expect(collectionResources({ conditions: [], resources: [] })).toEqual([]);
+  });
+
+  it('adds the PSIU resource behaviour to a collection saved before 0.4, idempotently', () => {
+    const withoutBehaviour = (definition: typeof PSIU_WOUNDS_RESOURCE) => {
+      const copy = { ...definition };
+      delete copy.fractional;
+      delete copy.keepsOverflow;
+      delete copy.zeroIsLimit;
+      return copy;
+    };
+    const old = [
+      withoutBehaviour(PSIU_WOUNDS_RESOURCE),
+      withoutBehaviour(PSIU_STRESS_RESOURCE),
+      { key: 'luck', name: 'Удача', field: 'luck', direction: 'drains' as const, color: '#22c55e', visibleToPlayers: false },
+    ];
+    const once = collectionResources({ conditions: [], systemPresetId: 'builtin:psiu', resources: old });
+    expect(once.slice(0, 2)).toMatchObject([
+      { key: 'wounds', fractional: true, keepsOverflow: true, zeroIsLimit: true },
+      { key: 'stress', keepsOverflow: true, zeroIsLimit: true },
+    ]);
+    expect(once[2]).toEqual(old[2]);
+    const twice = collectionResources({ conditions: [], systemPresetId: 'builtin:psiu', resources: once });
+    expect(twice).toEqual(once);
+    expect(old[0]).not.toHaveProperty('fractional');
+  });
+
+  it('upgrades a PSIU collection.json while reading it, leaving every other setting alone', () => {
+    const oldResources = [PSIU_WOUNDS_RESOURCE, PSIU_STRESS_RESOURCE].map((definition) => {
+      const copy = { ...definition };
+      delete copy.fractional;
+      delete copy.keepsOverflow;
+      delete copy.zeroIsLimit;
+      return copy;
+    });
+    const text = JSON.stringify({
+      format: 1, uid: 'uid', version: 1, tags: {}, createdAt: 1, modifiedAt: 1,
+      settings: {
+        conditions: [{ id: 'psiu-ослабление', name: 'Ослабление', color: '#b45309' }],
+        systemPresetId: 'builtin:psiu',
+        gridDefaults: { unitType: 'meters', unitDistance: 1.5, measurementMode: 'metric' },
+        resources: oldResources,
+      },
+    });
+    const parsed = parseCollectionFile(text, 'PSIU Test');
+    expect(parsed?.value.settings.resources).toMatchObject([
+      { key: 'wounds', name: 'Ранения', fractional: true, keepsOverflow: true, zeroIsLimit: true },
+      { key: 'stress', name: 'Напряжение', keepsOverflow: true, zeroIsLimit: true },
+    ]);
+    expect(parsed?.value.settings.conditions).toEqual([{ id: 'psiu-ослабление', name: 'Ослабление', color: '#b45309' }]);
+    expect(parsed?.value.settings.gridDefaults).toEqual({ unitType: 'meters', unitDistance: 1.5, measurementMode: 'metric' });
   });
 
   it('never reads more resources than a token shows, wherever the settings came from', () => {
