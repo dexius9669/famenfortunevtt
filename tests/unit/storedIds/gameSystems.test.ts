@@ -25,6 +25,7 @@ const PRESET_IDS = [
   'builtin:ose',
   'builtin:pathfinder2e',
   'builtin:shadowdark',
+  'builtin:psiu',
 ];
 
 /** A condition's id is made from its preset's key and its name, so renaming a condition renames its id. */
@@ -152,6 +153,16 @@ const CONDITION_IDS: Record<string, string[]> = {
     'shadowdark-surprised',
     'shadowdark-unconscious',
   ],
+  'builtin:psiu': [
+    'psiu-ослабление',
+    'psiu-утомление',
+    'psiu-изнурение',
+    'psiu-паника',
+    'psiu-оглушение',
+    'psiu-потеря-сознания',
+    'psiu-паралич',
+    'psiu-слепота',
+  ],
 };
 
 const RESOURCE_KEYS: Record<string, string[]> = {
@@ -164,6 +175,7 @@ const RESOURCE_KEYS: Record<string, string[]> = {
   'builtin:ose': ['hp'],
   'builtin:pathfinder2e': ['hp'],
   'builtin:shadowdark': ['hp'],
+  'builtin:psiu': ['wounds', 'stress'],
 };
 
 const WIDGET_IDS: Record<string, string[]> = {

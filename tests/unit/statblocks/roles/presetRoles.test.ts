@@ -14,6 +14,7 @@ const EXPECTED: Record<string, Array<[id: string, name: string, templateId: stri
   'Old-School Essentials': [['monster', 'Monster', 'builtin:bx-creature']],
   'Call of Cthulhu': [['creature', 'Creature', 'builtin:percentile-creature'], ['character', 'Character', 'builtin:percentile-creature']],
   'Cyberpunk RED': [['npc', 'NPC', 'builtin:generic-npc']],
+  'Поиски Славы и Удачи': [['creature', 'Существо', 'builtin:psiu-creature']],
 };
 
 describe('the statblock roles of the built-in presets', () => {

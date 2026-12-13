@@ -207,6 +207,8 @@ describe('the movement rules of the built-in systems', () => {
     { id: 'builtin:cyberpunkred', none: null, typical: 6, steps: [['Move', '12m', GREEN], ['Run', '24m', AMBER]], perTurn: true },
     { id: 'builtin:shadowdark', none: 30, steps: [['Move', 'Near', GREEN], ['Second move', 'Double Near', AMBER]], perTurn: true },
     { id: 'builtin:daggerheart', none: 30, steps: [['Move', 'Close', GREEN], ['Agility roll', 'Far', AMBER]], perTurn: false },
+    // A six-second round: a person walks 12 m or runs 24 m.
+    { id: 'builtin:psiu', none: 12, steps: [['Передвижение', '12m', GREEN], ['Бег', '24m', AMBER]], perTurn: true },
   ];
 
   it('come with every built-in system', () => {

@@ -64,11 +64,19 @@ describe('built-in presets', () => {
     expect([save(1), save(20), save(10)]).toEqual(['high', 'low', null]);
   });
 
-  it('give every built-in system HP, Cairn STR from its stat row and Daggerheart Stress', () => {
+  it('give every built-in system its damage resource, Cairn STR from its stat row, Daggerheart Stress and PSIU Ранения', () => {
     for (const preset of BUILT_IN_SYSTEM_PRESETS) {
       const hp = preset.rules.resources?.find((r) => r.key === 'hp');
-      // In Cairn a character at 0 HP still stands; STR 0 is death
-      expect(hp?.defeatedWhenSpent, preset.name).toBe(preset.name !== 'Cairn');
+      if (preset.id === 'builtin:psiu') {
+        // PSIU counts accumulated wounds, not remaining hit points: no HP resource exists to mistake for it.
+        expect(hp, preset.name).toBeUndefined();
+        expect(preset.rules.resources?.find((r) => r.key === 'wounds')?.defeatedWhenSpent, preset.name).toBe(true);
+        // Reaching Предел Напряжения exhausts, it does not defeat.
+        expect(preset.rules.resources?.find((r) => r.key === 'stress')?.defeatedWhenSpent, preset.name).toBeUndefined();
+      } else {
+        // In Cairn a character at 0 HP still stands; STR 0 is death
+        expect(hp?.defeatedWhenSpent, preset.name).toBe(preset.name !== 'Cairn');
+      }
       expect(preset.rules.defaultWidgets?.hpBar, preset.name).toBeUndefined();
     }
     const cairn = BUILT_IN_SYSTEM_PRESETS.find((p) => p.name === 'Cairn')!;
@@ -76,6 +84,10 @@ describe('built-in presets', () => {
     expect(cairn.rules.resources?.filter((r) => r.defeatedWhenSpent).map((r) => r.key)).toEqual(['str']);
     const daggerheart = BUILT_IN_SYSTEM_PRESETS.find((p) => p.name === 'Daggerheart')!;
     expect(daggerheart.rules.resources?.map((r) => [r.key, r.direction])).toEqual([['hp', 'drains'], ['stress', 'fills']]);
+    const psiu = BUILT_IN_SYSTEM_PRESETS.find((p) => p.id === 'builtin:psiu')!;
+    expect(psiu.rules.resources?.map((r) => [r.key, r.name, r.field, r.direction])).toEqual([
+      ['wounds', 'Ранения', 'wound_limit', 'fills'], ['stress', 'Напряжение', 'stress_limit', 'fills'],
+    ]);
   });
 
   it('count a changed resource list as an edited system', () => {
@@ -541,12 +553,13 @@ describe('conditions that change sight', () => {
       'shadowdark-invisible': 'invisible',
       'ose-blinded': 'blinded',
       'ose-invisible': 'invisible',
+      'psiu-слепота': 'blinded',
     });
   });
 
-  it('are every condition named Blinded, Invisible, Undetected or Unnoticed, and no other; Hidden depends on who looks', () => {
+  it('are every condition named Blinded, Слепота, Invisible, Undetected or Unnoticed, and no other; Hidden depends on who looks', () => {
     for (const condition of BUILT_IN_SYSTEM_PRESETS.flatMap((preset) => preset.rules.conditions)) {
-      const expected = { Blinded: 'blinded', Invisible: 'invisible', Undetected: 'undetected', Unnoticed: 'undetected' }[condition.name];
+      const expected = { Blinded: 'blinded', Слепота: 'blinded', Invisible: 'invisible', Undetected: 'undetected', Unnoticed: 'undetected' }[condition.name];
       expect(condition.effect).toBe(expected);
     }
   });
