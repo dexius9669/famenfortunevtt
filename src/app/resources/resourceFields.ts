@@ -61,17 +61,21 @@ function numeric(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** Only concrete quantities: never rolls a dice expression or guesses from prose. */
-export function parseResourceValue(value: unknown, spent = false): ResourceValue | null {
+/**
+ * Only concrete quantities: never rolls a dice expression or guesses from prose. `keepOverflow` keeps a stated
+ * current above its maximum, as a resource that says damage already taken is not cut by a lower limit.
+ */
+export function parseResourceValue(value: unknown, spent = false, keepOverflow = false): ResourceValue | null {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const record = value as Record<string, unknown>;
     const max = numeric(record.max);
     const current = numeric(record.current ?? record.value ?? (spent ? 0 : max));
-    return max !== null && current !== null ? clampValue({ current, max }) : null;
+    if (max === null || current === null) return null;
+    return keepOverflow ? { current, max } : clampValue({ current, max });
   }
   if (typeof value === 'string') {
     const fraction = value.trim().match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
-    if (fraction) return parseResourceValue({ current: fraction[1], max: fraction[2] });
+    if (fraction) return parseResourceValue({ current: fraction[1], max: fraction[2] }, spent, keepOverflow);
     // A number with a note in brackets: hit points and their hit dice ("45 (6d10+12)"), an armour class and its armour ("15 (natural armor)").
     const noted = value.trim().match(/^(\d+(?:\.\d+)?)\s*\([^()]*\)$/);
     if (noted) value = noted[1];

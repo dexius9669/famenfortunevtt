@@ -1,5 +1,5 @@
 import { statblockResourceValue } from './statblockResourceValues';
-import { holdsValue, startingValue, withCurrent } from './resourceValues';
+import { holdsValue, startingValue, withCurrentFor } from './resourceValues';
 import { parseResourceValue, resolveField } from './resourceFields';
 import type { ResourceDefinition, ResourceHolder, ResourceValue } from './resourceTypes';
 import { shownFieldsOf } from '../statblocks/model/resolvedTypes';
@@ -34,8 +34,8 @@ function statedRecord(record: Readonly<Record<string, unknown>>, emptyFields: re
 /** How a held value takes the maximum its statblock now gives. */
 type TakeMax = (definition: ResourceDefinition, held: ResourceValue, fromStatblock: ResourceValue) => ResourceValue;
 
-/** The current value is kept, within the new maximum. */
-const keepCurrent: TakeMax = (_definition, held, fromStatblock) => withCurrent(fromStatblock, held.current);
+/** The current value is kept, within the new maximum unless the resource keeps excess. */
+const keepCurrent: TakeMax = (definition, held, fromStatblock) => withCurrentFor(definition, fromStatblock, held.current);
 
 /**
  * A held value of a resource that now reads another field: where it starts (full when draining,

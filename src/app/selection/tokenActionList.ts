@@ -48,7 +48,7 @@ export interface TokenActionHost {
   resources(): readonly ResourceDefinition[];
   editToken(token: TokenEntity): void;
   /** Opens the popover of one change of a resource for the selection's tokens, at a point of the window. */
-  changeResource(at: { x: number; y: number }, resourceName: string, count: number, apply: (amount: number) => void): void;
+  changeResource(at: { x: number; y: number }, definition: ResourceDefinition, count: number, apply: (amount: number) => void): void;
   /** Pastes what was copied in the middle of what the view shows. */
   paste(): void;
   /** Opens the token's statblock preview at a point of the window, as a held Mod over the token does. */
@@ -260,7 +260,7 @@ export function tokenActions(host: TokenActionHost, token: TokenEntity, at: { x:
   const resources = host.resources();
   const change = isPlayerView ? null : selectionResourceEntry(
     store, targets, resources,
-    (definition, count, apply) => host.changeResource(at, definition.name, count, apply),
+    (definition, count, apply) => host.changeResource(at, definition, count, apply),
   );
   if (change) add(actionOf('change-resource', change));
 

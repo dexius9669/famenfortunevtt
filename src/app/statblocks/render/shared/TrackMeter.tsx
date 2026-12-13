@@ -10,7 +10,8 @@ type TrackStyle = React.CSSProperties & Record<`--${string}`, string | number>;
 export const valueAfterBox = (marked: number, index: number): number => (marked === index + 1 ? index : index + 1);
 
 /** Whether the track draws boxes, which a press sets, rather than a gauge, which − and + step. */
-export const drawsBoxes = (value: ResourceValue, look: TrackBlock['look']): boolean => look === 'boxes' && value.max <= MAX_TRACK_BOXES;
+export const drawsBoxes = (value: ResourceValue, look: TrackBlock['look']): boolean =>
+  look === 'boxes' && value.max > 0 && value.max <= MAX_TRACK_BOXES && Number.isInteger(value.current) && Number.isInteger(value.max);
 
 interface TrackMeterProps {
   value: ResourceValue;

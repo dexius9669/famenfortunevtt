@@ -18,7 +18,7 @@ import { deviceProfile } from '../platform/deviceProfile';
 import { HandleHitArea } from './utils/handleHitArea';
 import { colorNumber } from './token-renderer/resources/ResourceBarView';
 import type { ResourceDefinition, ResourceDefsProvider } from '../resources/resourceTypes';
-import { resourceUpdate, withCurrent } from '../resources/resourceValues';
+import { addToCurrent, resourceUpdate } from '../resources/resourceValues';
 import { visibleResources } from '../resources/visibleResources';
 import { levelObjects } from '../levels/levelObjects';
 import { mapTokens } from '../tokens/offMap';
@@ -184,16 +184,16 @@ export class TokenControlsUI {
   }
   
   /** Wires a resource overlay so clicking it opens the popover for `value` under that resource. */
-  private bindEditor(hit: ResourceBarHitArea, slot: ResourceSlot, reach: BarReach | null, value: ResourceValue, resourceLabel: string, onCommit: (next: ResourceValue) => void): void {
+  private bindEditor(hit: ResourceBarHitArea, slot: ResourceSlot, reach: BarReach | null, value: ResourceValue, definition: ResourceDefinition, onCommit: (next: ResourceValue) => void): void {
     hit.layout(slot, reach);
     hit.on('pointerdown', (e) => {
       e.preventDefault(); // Keep the canvas's default focus from stealing the popover's focus.
       e.stopPropagation();
-      this.openEditor(hit, slot, value, resourceLabel, onCommit);
+      this.openEditor(hit, slot, value, definition, onCommit);
     });
   }
 
-  private openEditor(hit: ResourceBarHitArea, slot: ResourceSlot, value: ResourceValue, resourceLabel: string, onCommit: (next: ResourceValue) => void): void {
+  private openEditor(hit: ResourceBarHitArea, slot: ResourceSlot, value: ResourceValue, definition: ResourceDefinition, onCommit: (next: ResourceValue) => void): void {
     this.editor?.close();
     hit.setActive(true);
     const follow = (): void => this.editor?.reposition(this.slotAnchor(slot));
@@ -204,7 +204,9 @@ export class TokenControlsUI {
       anchorEl: this.viewport.options.events.domElement,
       anchor: this.slotAnchor(slot),
       value,
-      resourceLabel,
+      resourceLabel: definition.name,
+      fractional: definition.fractional === true,
+      keepsOverflow: definition.keepsOverflow === true,
       onCommit,
       onClose: () => {
         this.viewport.off('moved', follow);
@@ -390,12 +392,12 @@ export class TokenControlsUI {
         const stored = live?.resources?.[definition.key];
         if (!live || !stored) return;
         const next = change(stored);
-        this.setTokenValue(resourceUpdate(live, definition.key, next, next.max !== stored.max));
+        this.setTokenValue(resourceUpdate(live, definition.key, next, next.max !== stored.max, definition));
       };
       // A bar is half as tall as a finger needs: its overlay takes a taller band, clear of the other bars and of the buttons
       const reach = finger && slot.kind === 'bar' ? fingerBarReach(slot, pressed) : null;
-      this.bindResource(this.controlFor(definition), slot, stepperLayout(slot, barButtons, finger), reach, value, definition.name,
-        (delta) => edit((stored) => withCurrent(stored, stored.current + delta)),
+      this.bindResource(this.controlFor(definition), slot, stepperLayout(slot, barButtons, finger), reach, value, definition,
+        (delta) => edit((stored) => addToCurrent(definition, stored, delta)),
         (next) => edit(() => next));
       if (slot.kind === 'bar') barButtons++;
     }
@@ -421,7 +423,7 @@ export class TokenControlsUI {
   /** Shows one resource's +/- buttons beside it and its click-to-edit overlay on top of it. */
   private bindResource(
     { hit, minus, plus }: ResourceControl, slot: ResourceSlot, layout: StepperLayout, reach: BarReach | null,
-    value: ResourceValue, resourceLabel: string, onDelta: (delta: number) => void, onCommit: (next: ResourceValue) => void,
+    value: ResourceValue, definition: ResourceDefinition, onDelta: (delta: number) => void, onCommit: (next: ResourceValue) => void,
   ): void {
     // Reordering the collection's resources can move one between bar and wheel, so the anchor is chosen here
     this.anchorOf(slot).addChild(hit, minus, plus);
@@ -436,7 +438,7 @@ export class TokenControlsUI {
         onDelta(delta);
       });
     }
-    this.bindEditor(hit, slot, reach, value, resourceLabel, onCommit);
+    this.bindEditor(hit, slot, reach, value, definition, onCommit);
   }
 
   private hideControl({ hit, minus, plus }: ResourceControl): void {

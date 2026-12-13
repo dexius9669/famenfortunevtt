@@ -11,6 +11,7 @@ import { barDimensions } from '../../src/app/styles/designTokens';
 import { createInMemoryApp } from '../mocks/inMemoryVault';
 import { stubJsdomGraphics } from '../mocks/jsdomGraphics';
 import { AMMO, ARMOR, HP, STR, STRESS, wireControls } from '../mocks/resourceFixtures';
+import { PSIU_WOUNDS_RESOURCE } from '../../src/app/gameSystems/presets/psiu';
 import type { ResourceDefinition } from '../../src/app/resources/resourceTypes';
 
 let restoreGraphics: (() => void) | undefined;
@@ -93,6 +94,33 @@ describe('resource bar controls', () => {
       press(hits[0]!);
       commit('-2*3');
       expect(stored().resources?.hp).toEqual({ current: 5, max: 30 });
+    } finally { controls.destroy(); viewport.destroy(); }
+  });
+
+  it('keeps fractional wounds and steps them without rounding or adding above the limit', () => {
+    const { controls, viewport, hits, press, minus, plus, commit, stored } = mount(
+      { wounds: { current: 0.5, max: 2 } }, [PSIU_WOUNDS_RESOURCE]);
+    try {
+      press(plus(hits[0]!));
+      expect(stored().resources?.wounds).toEqual({ current: 1.5, max: 2 });
+      press(plus(hits[0]!));
+      expect(stored().resources?.wounds).toEqual({ current: 2, max: 2 });
+      press(minus(hits[0]!));
+      expect(stored().resources?.wounds).toEqual({ current: 1, max: 2 });
+      press(hits[0]!);
+      commit('0.5');
+      expect(stored().resources?.wounds).toEqual({ current: 0.5, max: 2 });
+    } finally { controls.destroy(); viewport.destroy(); }
+  });
+
+  it('steps wounds down through a lowered limit, never adding more above it', () => {
+    const { controls, viewport, hits, press, minus, plus, stored } = mount(
+      { wounds: { current: 4, max: 3 } }, [PSIU_WOUNDS_RESOURCE]);
+    try {
+      press(minus(hits[0]!));
+      expect(stored().resources?.wounds).toEqual({ current: 3, max: 3 });
+      press(plus(hits[0]!));
+      expect(stored().resources?.wounds).toEqual({ current: 3, max: 3 });
     } finally { controls.destroy(); viewport.destroy(); }
   });
 

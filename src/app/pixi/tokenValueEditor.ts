@@ -14,6 +14,9 @@ export interface ResourceEditorOptions {
   anchor: BarAnchor;
   value: ResourceValue;
   resourceLabel: string;
+  /** A fractional resource reads decimals; damage it keeps is not cut by a lower maximum. */
+  fractional?: boolean;
+  keepsOverflow?: boolean;
   onCommit: (value: ResourceValue) => void;
   onClose: () => void;
 }
@@ -25,7 +28,7 @@ export type ResourceEditor = ValuePopover;
  * (`-10-5`, `-9/2`: `applyResourceInput`). Enter or clicking outside applies valid values, Escape
  * discards, Tab switches fields and the arrow keys step the focused value (Shift for tens).
  */
-export function openResourceEditor({ anchorEl, anchor, value, resourceLabel, onCommit, onClose }: ResourceEditorOptions): ResourceEditor {
+export function openResourceEditor({ anchorEl, anchor, value, resourceLabel, fractional, keepsOverflow, onCommit, onClose }: ResourceEditorOptions): ResourceEditor {
   return openValuePopover({
     anchorEl,
     anchor,
@@ -37,8 +40,9 @@ export function openResourceEditor({ anchorEl, anchor, value, resourceLabel, onC
       const maxInput = createValueField(root, t('resource.max', { label: resourceLabel }), String(value.max));
 
       const parse = (): ResourceValue | null => {
-        const withMax = applyResourceInput(maxInput.value, value, 'max');
-        const next = withMax && applyResourceInput(currentInput.value, withMax, 'current');
+        const options = { fractional: fractional === true, keepsOverflow: keepsOverflow === true };
+        const withMax = applyResourceInput(maxInput.value, value, 'max', options);
+        const next = withMax && applyResourceInput(currentInput.value, withMax, 'current', options);
         maxInput.toggleAttribute('aria-invalid', !withMax);
         currentInput.toggleAttribute('aria-invalid', !!withMax && !next);
         return next;
@@ -60,7 +64,9 @@ export function openResourceEditor({ anchorEl, anchor, value, resourceLabel, onC
           const input = [currentInput, maxInput].find((field) => field === e.target);
           if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && input) {
             e.preventDefault();
-            stepInput(input, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1));
+            const delta = (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1);
+            // The current value steps down through a lowered maximum, never further above it
+            stepInput(input, delta, input === currentInput ? Math.max(value.max, value.current) : undefined);
           }
         },
       };
@@ -68,9 +74,10 @@ export function openResourceEditor({ anchorEl, anchor, value, resourceLabel, onC
   });
 }
 
-function stepInput(input: HTMLInputElement, delta: number): void {
-  const parsed = /^\d+$/.exec(input.value.trim());
+function stepInput(input: HTMLInputElement, delta: number, upper?: number): void {
+  const parsed = /^\d+(?:\.\d+)?$/.exec(input.value.trim());
   if (!parsed) return;
-  input.value = String(Math.max(0, Number(parsed[0]) + delta));
+  const next = Number(parsed[0]) + delta;
+  input.value = String(Math.max(0, upper === undefined ? next : Math.min(upper, next)));
   input.select();
 }

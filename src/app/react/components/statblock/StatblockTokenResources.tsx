@@ -2,7 +2,7 @@ import React, { useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import { Button } from '../../../packages/components/primitives/button';
 import { LabelTooltip } from '../../../packages/components/primitives/tooltip';
-import { resourceUpdate, withCurrent } from '../../../resources/resourceValues';
+import { addToCurrent, resourceUpdate } from '../../../resources/resourceValues';
 import { fsQuantityLook, PLAIN_QUANTITY_LOOK, type QuantityLook } from '../../../resources/quantityLooks';
 import { tokenQuantities, type TokenQuantity } from '../../../resources/statblockQuantities';
 import type { ResourceDefinition } from '../../../resources/resourceTypes';
@@ -126,7 +126,9 @@ export function StatblockTokenResources({ monster, layout, look, definitions, to
           </LabelTooltip>
           {tokenQuantities(monster, quantityLook, token, definitions).map((quantity) => (
             <ResourceControl key={quantity.key} quantity={quantity}
-              onChange={(current) => onUpdateToken(token.id, resourceUpdate(token, quantity.key, withCurrent(quantity.value, current), false))} />
+              onChange={(current) => onUpdateToken(token.id, resourceUpdate(
+                token, quantity.key, addToCurrent(quantity, quantity.value, current - quantity.value.current), false, quantity,
+              ))} />
           ))}
         </div>
       ))}

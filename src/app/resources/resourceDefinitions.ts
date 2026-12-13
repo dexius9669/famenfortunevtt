@@ -100,6 +100,9 @@ export function parseResourceDefinition(raw: unknown): ResourceDefinition | null
     key, name, field: field.trim(), direction: r.direction, color: r.color,
     // A static value is never spent, so it defeats nothing
     ...(r.defeatedWhenSpent === true && r.direction !== 'static' && { defeatedWhenSpent: true }),
+    ...(r.fractional === true && { fractional: true }),
+    ...(r.keepsOverflow === true && { keepsOverflow: true }),
+    ...(r.zeroIsLimit === true && { zeroIsLimit: true }),
     visibleToPlayers: r.visibleToPlayers === true,
     ...((r.visibleOnSide === 'players' || r.visibleOnSide === 'opponents') && { visibleOnSide: r.visibleOnSide }),
     ...(isSocket(r.slot) && { slot: r.slot }),
@@ -121,7 +124,10 @@ export function parseResourceDefinitions(raw: unknown): ResourceDefinition[] {
 function sameDefinition(a: ResourceDefinition, b: ResourceDefinition): boolean {
   return a.key === b.key && a.name === b.name && a.field === b.field && a.direction === b.direction
     && a.color.toLowerCase() === b.color.toLowerCase()
-    && !!a.defeatedWhenSpent === !!b.defeatedWhenSpent;
+    && !!a.defeatedWhenSpent === !!b.defeatedWhenSpent
+    && !!a.fractional === !!b.fractional
+    && !!a.keepsOverflow === !!b.keepsOverflow
+    && !!a.zeroIsLimit === !!b.zeroIsLimit;
 }
 
 export function sameResourceDefinitions(

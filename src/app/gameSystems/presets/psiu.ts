@@ -26,6 +26,10 @@ export const PSIU_WOUNDS_RESOURCE: ResourceDefinition = {
   direction: 'fills',
   color: '#dc2626',
   defeatedWhenSpent: true,
+  // Wounds may be fractional, already-taken wounds survive a lower limit, and a limit of 0 still means death.
+  fractional: true,
+  keepsOverflow: true,
+  zeroIsLimit: true,
   visibleToPlayers: false,
 };
 
@@ -36,6 +40,9 @@ export const PSIU_STRESS_RESOURCE: ResourceDefinition = {
   field: PSIU_STRESS_LIMIT_FIELD,
   direction: 'fills',
   color: '#a855f7',
+  // Stress gathered before a lower Предел Напряжения is kept; the limit itself never marks defeat.
+  keepsOverflow: true,
+  zeroIsLimit: true,
   visibleToPlayers: false,
 };
 
@@ -53,6 +60,8 @@ export const PSIU_CONDITIONS = conditionsOf('psiu', [
   { name: 'Потеря сознания', color: '#1e3a8a', icon: 'sleepy' },
   { name: 'Паралич', color: '#38bdf8', icon: 'frozen-body' },
   { name: 'Слепота', color: '#475569', icon: 'blindfold', effect: 'blinded' },
+  // A table marker for a bestiary immunity, not a PSIU condition: it suppresses the derived Ослабление badge.
+  { name: 'Невосприимчивость к Ослаблению', color: '#334155', icon: 'guard' },
 ]);
 
 export const PSIU: SystemPreset = {
