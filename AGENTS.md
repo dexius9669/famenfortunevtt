@@ -7,6 +7,15 @@ Rules for working in this repository, for people and for coding tools. This file
 An Obsidian plugin: a virtual tabletop for tabletop RPGs. The entry is `main.ts`, the app is under `src/app/`.
 PIXI.js v8, imported from the `pixi.js` package, never Obsidian's bundled v7. React 19, zustand, SCSS, strict TypeScript.
 
+## Project policy (Fame & Fortune VTT)
+
+- Fame & Fortune VTT (GitHub: dexius9669/famenfortunevtt) is the only writable repository of this project. Atlas upstream (atlas-vtt/atlas-vtt), Atlas Connect (evolJoaoBento/atlas-vtt-connect) and PSIU applications elsewhere are reference sources only.
+- Do not open issues, branches, commits, pushes, pull requests or CLA submissions in external repositories. The `upstream` remote pushes nowhere (`DISABLED`) and stays that way.
+- Our changes go to our own `main` through our own pull requests. The upstream contribution flow belongs to Atlas upstream and does not define this project's branches.
+- Preserve the upstream copyright notices and the AGPL-3.0 obligations. Upstream architecture, checks and quality constraints in this file still apply to this copy.
+- Never overwrite a production Obsidian vault: experiment with the isolated vault in `docs/psiu/DEVELOPMENT_SETUP.md`.
+- The author's PSIU rulebook is authoritative for PSIU mechanics. Do not invent rules or take them from another system's preset.
+
 ## Commands
 
 - `npm ci` installs. Node's version is in `.nvmrc`.
@@ -65,7 +74,7 @@ Write a comment only for a constraint or a reason the code cannot say. None that
 
 ## Pull requests
 
-- Branch from `beta`, target `beta`. Only promotion pull requests target `main`.
+- Upstream Atlas: branch from `beta`, target `beta`; only promotion pull requests target `main`. For this project, our own pull requests target our own `main`, as the policy above says.
 - A change players or GMs notice gets a line in `changelog/Unreleased.md`, in their words.
 - Say what you ran and how to see the change in Obsidian. Add a screenshot or a short clip for anything visible.
 - Your first pull request needs the signed CLA: see `CONTRIBUTING.md`.
