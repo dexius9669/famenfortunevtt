@@ -75,6 +75,7 @@ describe('statblockSpeeds', () => {
       'builtin:draw-steel-monster': 'speed',
       'builtin:percentile-creature': 'move',
       'builtin:pf2e-creature': 'speed',
+      'builtin:psiu-creature': 'speed',
     });
   });
 });
@@ -100,6 +101,8 @@ describe('the speed a statblock of each built-in template states', () => {
     ['builtin:5e-2014-monster', '30 ft., climb 30 ft.', FEET, 30],
     ['builtin:5e-2024-monster', '30 ft., Fly 60 ft.', FEET, 30],
     ['builtin:generic-npc', 6, { unitType: 'meters', ruleDistance: 2 }, 6],
+    // PSIU writes a round's distance in metres: 12 m, 24 m at a run.
+    ['builtin:psiu-creature', '12 м (бег 24 м)', METRES, 12],
   ];
 
   for (const [template, value, unit, speed] of SHAPES) {

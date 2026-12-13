@@ -22,6 +22,8 @@ export const D20_ROLL_UNDER_DICE_SET_ID = 'builtin:d20-roll-under';
 export const PERCENTILE_DICE_SET_ID = 'builtin:d100-roll-under';
 export const EXPLODING_D10_DICE_SET_ID = 'builtin:d10-exploding';
 export const POWER_ROLL_DICE_SET_ID = 'builtin:power-roll';
+/** Two d6 with no critical rule: in PSIU a double six or a double one means something on an attack roll only, never on every check. */
+export const PSIU_DICE_SET_ID = 'builtin:psiu-2d6';
 
 export const BUILT_IN_DICE_SETS: readonly DiceSet[] = [
   { id: D20_DICE_SET_ID, name: 'd20', builtIn: true, dice: [{ count: 1, sides: 20 }], crit: 'natural', ...KEEP_BEST },
@@ -46,6 +48,8 @@ export const BUILT_IN_DICE_SETS: readonly DiceSet[] = [
     advantage: EDGE,
     disadvantage: EDGE,
   },
+  // No advantage or disadvantage either: PSIU has neither in its general 2d6 procedure.
+  { id: PSIU_DICE_SET_ID, name: '2к6', builtIn: true, dice: [{ count: 2, sides: 6 }], crit: 'none' },
 ];
 
 export function isBuiltInDiceSetId(id: string): boolean {

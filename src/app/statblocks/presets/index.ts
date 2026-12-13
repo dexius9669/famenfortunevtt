@@ -19,6 +19,7 @@ import { GENERIC_CREATURE, GENERIC_HAZARD, GENERIC_NPC } from './generic';
 import { NARRATIVE_NPC } from './narrativeNpc';
 import { PATHFINDER_2E_CREATURE, PATHFINDER_2E_HAZARD } from './pathfinder2e';
 import { PERCENTILE_CREATURE } from './percentileCreature';
+import { PSIU_CREATURE } from './psiu';
 import { frozen } from './presetParts';
 
 export const BUILT_IN_TEMPLATES: readonly BuiltInTemplate[] = frozen([
@@ -36,4 +37,5 @@ export const BUILT_IN_TEMPLATES: readonly BuiltInTemplate[] = frozen([
   FATE_NPC,
   PATHFINDER_2E_CREATURE,
   PATHFINDER_2E_HAZARD,
+  PSIU_CREATURE,
 ]);

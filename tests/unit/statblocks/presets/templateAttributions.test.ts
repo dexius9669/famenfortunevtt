@@ -26,6 +26,7 @@ const SPDX: Readonly<Record<string, string>> = {
   'pathfinder2e.ts': 'AGPL-3.0-only AND LicenseRef-ORC-License',
   'percentileCreature.ts': 'AGPL-3.0-only',
   'presetParts.ts': 'AGPL-3.0-only',
+  'psiu.ts': 'AGPL-3.0-only',
 };
 
 /** Publisher marks no shipped template has a licence route for (§10.2–10.4 of the plan). */

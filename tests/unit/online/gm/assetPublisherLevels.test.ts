@@ -131,11 +131,17 @@ describe('the pyramids of a scene\'s floors', () => {
     const { store, hashes } = await threeFloors();
     store.cache.manual = true;
     for (const path of FLOORS) store.cache.add(path, hashes.get(path)!, 3000, 2000, { stored: [] });
-    store.publisher.storing.floorMaps?.({ presented: GROUND, watched: [CELLAR], rest: [VAULT] });
+    // The looked floors are handed before the rest floor is announced: staging reads and hashes a file,
+    // so announcing it in the same tick would race their hand-offs and let its build start first.
+    store.publisher.storing.floorMaps?.({ presented: GROUND, watched: [CELLAR], rest: [] });
     await mapRef(store, GROUND);
     await mapRef(store, CELLAR);
     await store.advance(1000);
     // One at a time, the presented floor first.
+    expect(store.cache.builds).toEqual([GROUND]);
+    store.publisher.storing.floorMaps?.({ presented: GROUND, watched: [CELLAR], rest: [VAULT] });
+    await store.advance(1000);
+    // The rest floor waits while a floor players look at is built.
     expect(store.cache.builds).toEqual([GROUND]);
     store.cache.endBuild(GROUND);
     await store.advance(1000);

@@ -31,6 +31,7 @@ const SHIPPED = [
   ['builtin:fate-npc', 'Fate NPC'],
   ['builtin:pf2e-creature', 'Pathfinder 2e creature'],
   ['builtin:pf2e-hazard', 'Pathfinder 2e hazard'],
+  ['builtin:psiu-creature', 'Поиски Славы и Удачи'],
 ];
 
 const each = BUILT_IN_TEMPLATES.map((builtIn) => [builtIn.id, builtIn] as const);
