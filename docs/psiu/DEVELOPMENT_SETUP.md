@@ -2,7 +2,8 @@
 
 Дата: 2026-12-13.
 Дополнение к `docs/psiu/PLATFORM_BASELINE.md`.
-Все команды рассчитаны на Linux и локальный checkout Atlas VTT.
+Все команды рассчитаны на Linux. `$WORK` ниже — путь к рабочей копии;
+в примерах он равен `$HOME/famenfortunevtt`, замените на свой.
 
 ## 1. Что понадобится
 
@@ -18,7 +19,8 @@
 ## 2. Сборка рабочей копии Atlas
 
 ```sh
-cd /home/dexius/Документы/repos/famenfortunevtt
+WORK="$HOME/famenfortunevtt"   # или путь к вашей копии
+cd "$WORK"
 git status
 git log -1 --oneline
 ```
@@ -44,13 +46,17 @@ node -v   # v22.x
 npm ci
 ```
 
-Если `npm ci` падает с сообщением про `eslint@10.16.0` / `eslint@10.17.0`, это
-существующее расхождение lockfile. Не правьте `package-lock.json` и не меняйте
-версии «чтобы собралось». Для локальной проверки используйте:
+В этой рабочей копии `package-lock.json` уже приведён в соответствие с
+`package.json` (`eslint` 10.17.0, `eslint-scope` 9.1.3), поэтому обычный `npm ci`
+под Node 22 должен проходить. Если он снова падает на рассинхронизации lockfile,
+обновите lockfile отдельным коммитом:
 
 ```sh
-npm ci --legacy-peer-deps
+npm install --package-lock-only
 ```
+
+Не меняйте версии в `package.json` вслепую и не обходите проблему флагом
+`--legacy-peer-deps` в постоянной сборке.
 
 Сборка без копирования в хранилища:
 
@@ -73,7 +79,7 @@ manifest.json      # в корне репозитория, не в dist
 Создайте каталог и установите плагин:
 
 ```sh
-VAULT=/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault
+VAULT="$WORK/networking-test-vault"
 mkdir -p "$VAULT/.obsidian/plugins/atlas-vtt"
 cp dist/main.js dist/styles.css "$VAULT/.obsidian/plugins/atlas-vtt/"
 cp manifest.json "$VAULT/.obsidian/plugins/atlas-vtt/"
@@ -101,7 +107,7 @@ networking-test-vault/Tokens/goblin.png
 Connect живёт в отдельном checkout, не внутри Atlas.
 
 ```sh
-cd /tmp/opencode
+cd /tmp
 git clone https://github.com/evolJoaoBento/atlas-vtt-connect.git
 cd atlas-vtt-connect
 git checkout 9c4fcf27771c40f3326e06b5476b8878041c810d
@@ -129,7 +135,7 @@ stock shim.
 Установите Connect в отдельное хранилище:
 
 ```sh
-VAULT=/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault
+VAULT="$WORK/networking-test-vault"
 mkdir -p "$VAULT/.obsidian/plugins/atlas-vtt-connect"
 cp dist/main.js dist/styles.css "$VAULT/.obsidian/plugins/atlas-vtt-connect/"
 cp manifest.json "$VAULT/.obsidian/plugins/atlas-vtt-connect/"
@@ -142,9 +148,9 @@ printf '["atlas-vtt","atlas-vtt-connect"]' > "$VAULT/.obsidian/community-plugins
 `XDG_CONFIG_HOME` и `--user-data-dir`.
 
 ```sh
-PROFILE=/tmp/opencode/obsidian-test-profile
-CONFIG=/tmp/opencode/obsidian-test-config
-VAULT=/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault
+PROFILE=/tmp/obsidian-test-profile
+CONFIG=/tmp/obsidian-test-config
+VAULT="$WORK/networking-test-vault"
 mkdir -p "$PROFILE" "$CONFIG"
 
 ID=$(openssl rand -hex 8)
@@ -152,7 +158,7 @@ python3 - "$ID" "$VAULT" <<'PY'
 import json, sys, time
 vault = sys.argv[2]
 reg = {"vaults": {sys.argv[1]: {"path": vault, "ts": int(time.time()*1000), "open": True}}}
-with open("/tmp/opencode/obsidian-test-profile/obsidian.json", "w", encoding="utf-8") as f:
+with open("/tmp/obsidian-test-profile/obsidian.json", "w", encoding="utf-8") as f:
     json.dump(reg, f)
 PY
 
@@ -191,7 +197,7 @@ XDG_CONFIG_HOME="$CONFIG" obsidian \
 Соберите страницу и поднимите статический сервер:
 
 ```sh
-cd /tmp/opencode/atlas-vtt-connect
+cd /tmp/atlas-vtt-connect
 npm run build:page
 cd dist-page
 python3 -m http.server 8088 --bind 127.0.0.1
@@ -206,7 +212,7 @@ networking-test-vault/player-page/
 Её можно отдавать напрямую:
 
 ```sh
-cd /home/dexius/Документы/repos/famenfortunevtt/networking-test-vault/player-page
+cd "$WORK/networking-test-vault/player-page"
 python3 -m http.server 8088 --bind 127.0.0.1
 ```
 
@@ -386,7 +392,7 @@ TURN нельзя размещать за тем же CGNAT, иначе он н�
 ## 12. Своя страница игрока (опционально)
 
 ```sh
-cd /tmp/opencode/atlas-vtt-connect
+cd /tmp/atlas-vtt-connect
 npm run build:page
 ```
 
@@ -407,30 +413,24 @@ GitHub Pages, Caddy, nginx, объектное хранилище. Игровы�
 Временный профиль Obsidian можно удалить:
 
 ```sh
-rm -rf /tmp/opencode/obsidian-test-profile /tmp/opencode/obsidian-test-config
+rm -rf /tmp/obsidian-test-profile /tmp/obsidian-test-config
 ```
 
 ## 14. CI в новой копии
 
 В скопированном репозитории остаются upstream-workflow, в том числе **Plugin CI**.
-Он запускается на push в `main` и сейчас падает на шаге `npm ci` из-за того же
-расхождения lockfile, что описано в §2.
+Он запускается на push в `main`. Шаг `npm ci` исправлен обновлением lockfile,
+поэтому CI должен проходить без флага `--legacy-peer-deps`.
 
-Пока это не исправлено, выберите один вариант:
-
-- отключить Actions в GitHub: Settings → Actions → General → Disable actions;
-- заменить в `.github/workflows/plugin-ci.yml` установку на
-  `npm ci --legacy-peer-deps` (четыре места);
-- отдельным коммитом обновить `package-lock.json` и проверить полный CI.
-
-Не смешивайте это исправление с PSIU-функциями: сначала зелёный baseline, потом
-изменения игры.
+Если запуск всё ещё падает, смотрите конкретный job и лог. Отключайте Actions
+только если они мешают работе; не смешивайте починку CI с PSIU-функциями:
+сначала зелёный baseline, потом изменения игры.
 
 ## 15. Диагностика
 
 | Симптом | Что проверить |
 | --- | --- |
-| `npm ci` падает на eslint | Node 22 + `--legacy-peer-deps`; не менять lockfile |
+| `npm ci` падает на eslint | Проверить соответствие `package-lock.json` и `package.json`; обновить lockfile отдельным коммитом |
 | Connect пишет, что нет Atlas | Atlas включён, версия 0.15+, подождите 3–10 секунд |
 | Сессия запущена, но ссылки нет | Перезапустите панель Online session; проверьте Player page |
 | Игрок подключился, но карты нет | Презентуйте сцену; в панели должно быть «Players see …» |
@@ -439,7 +439,29 @@ rm -rf /tmp/opencode/obsidian-test-profile /tmp/opencode/obsidian-test-config
 | Игрок видит лишнее | Проверьте скрытость токена/текста/пина и туман; сообщите как баг |
 | Connect сломался после обновления Atlas | Stock shim читает приватные поля; вернуть совместимую версию Atlas |
 
-## 16. Ограничения этой инструкции
+## 16. Обновления Atlas (только чтение)
+
+В рабочей копии есть remote `upstream`, но пуш в него отключён:
+
+```sh
+git remote -v
+# upstream  https://github.com/atlas-vtt/atlas-vtt.git (fetch)
+# upstream  DISABLED (push)
+```
+
+Обновления только читаются:
+
+```sh
+git fetch upstream
+git log --oneline -10 upstream/main
+git diff main upstream/main -- src/
+```
+
+Это снимок без общей истории с Atlas. Не делайте `git merge upstream/main`
+вслепую: сначала смотрите diff и переносите нужные изменения вручную или
+отдельным коммитом. Автоматического обновления нет.
+
+## 17. Ограничения этой инструкции
 
 - Проверена только связка Atlas 0.23.0 + Connect 0.15.0.
 - Обмен картами и часть sharing-функций на upstream Atlas недоступны.
