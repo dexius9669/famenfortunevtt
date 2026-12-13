@@ -13,6 +13,7 @@ import { DND_5E } from './presets/dnd5e';
 import { DRAW_STEEL } from './presets/drawSteel';
 import { OLD_SCHOOL_ESSENTIALS } from './presets/oldSchoolEssentials';
 import { PATHFINDER_2E } from './presets/pathfinder2e';
+import { PSIU } from './presets/psiu';
 import { SHADOWDARK } from './presets/shadowdark';
 
 export const BUILT_IN_SYSTEM_PRESETS: readonly SystemPreset[] = [
@@ -25,4 +26,5 @@ export const BUILT_IN_SYSTEM_PRESETS: readonly SystemPreset[] = [
   OLD_SCHOOL_ESSENTIALS,
   PATHFINDER_2E,
   SHADOWDARK,
+  PSIU,
 ];
