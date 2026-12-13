@@ -1,0 +1,14 @@
+import type { Translation } from '../../types';
+
+export const preview = {
+  "preview.loading": "Caricamento…",
+  "preview.pin": "Fissa finestra",
+  "preview.unpin": "Sblocca finestra",
+  "preview.openFile": "Apri file",
+  "preview.showWholeNote": "Mostra l'intera nota",
+  "preview.showSection": "Mostra solo la sezione",
+  "preview.close": "Chiudi finestra",
+  "preview.notFound": "Errore: file non trovato",
+  "preview.openLinkFailed": "Impossibile aprire la nota collegata",
+  "preview.show": "Anteprima",
+} satisfies Translation;

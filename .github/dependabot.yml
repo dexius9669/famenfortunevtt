@@ -1,0 +1,38 @@
+version: 2
+updates:
+  # Workflow actions are pinned to commit SHAs; this keeps the pins current.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: beta
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: beta
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+        # Its new rules fail the lint until the code follows them: a pull request of its own, not the whole group.
+        # obsidian's new deprecations need a minAppVersion decision, so it gets a pull request of its own.
+        exclude-patterns: [eslint-plugin-obsidianmd, obsidian]
+    ignore:
+      # TypeScript 7 is the native compiler: typescript-eslint (the lint and
+      # Obsidian's directory review) supports TypeScript below 6.1 only.
+      - dependency-name: typescript
+        versions: [">=7"]
+      # Tailwind 4 replaces the scoped JS config (`important: '.atlas-vtt-plugin'`)
+      # and changes the generated selectors; Tailwind is legacy here and gets no
+      # new use. Tailwind 3's postcss-selector-parser is overridden in package.json.
+      - dependency-name: tailwindcss
+        versions: [">=4"]
+      # The obsidian package names exact versions of these as peers (its API types are built on them):
+      # they move with obsidian, by hand.
+      - dependency-name: "@codemirror/state"
+      - dependency-name: "@codemirror/view"

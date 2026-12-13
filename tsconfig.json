@@ -1,0 +1,60 @@
+{
+  "compilerOptions": {
+    "inlineSourceMap": true,
+    "inlineSources": true,
+    "module": "ESNext",
+    "target": "ES2022",
+    "allowJs": false,
+    "noEmit": true,
+    "noImplicitAny": true,
+    "moduleResolution": "Bundler",
+    "importHelpers": true,
+    "isolatedModules": true,
+    "strictNullChecks": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    // ES2023 is what the oldest web views Atlas runs in have (iPadOS 16.4, Chromium 110). A newer
+    // built-in is a type error here, where it would be a crash there; the bundler lowers syntax only.
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2023"
+    ],
+    "types": [],
+    "skipLibCheck": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    // Slim declarations under scripts/types/ keep Node-only and oversized third-party declaration
+    // trees out of the plugin TypeScript program (and Obsidian's type-aware ESLint scanner).
+    // tsconfig.shared.json overrides `paths` and checks shared modules against the real packages.
+    "paths": {
+      "src/*": ["./src/*"],
+      "jszip": ["./scripts/types/jszip-browser.d.ts"],
+      "pixi-filters": ["./scripts/types/pixi-filters-slim.d.ts"],
+      "tailwind-merge": ["./scripts/types/tailwind-merge-slim.d.ts"],
+      "three": ["./scripts/types/three-slim.d.ts"],
+      "three/examples/jsm/environments/RoomEnvironment.js": ["./scripts/types/three-room-env.d.ts"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "main.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.*",
+    "src/**/*.spec.*",
+    "src/**/__tests__/**",
+    "src/app/i18n/locales/de/**",
+    "src/app/i18n/locales/es/**",
+    "src/app/i18n/locales/fr/**",
+    "src/app/i18n/locales/it/**",
+    "src/app/i18n/locales/pt/**",
+    "src/app/i18n/locales/ru/**",
+    "src/app/i18n/locales/zh/**"
+  ]
+}

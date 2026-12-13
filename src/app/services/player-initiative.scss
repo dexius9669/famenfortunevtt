@@ -1,0 +1,210 @@
+// The players' initiative list: the GM's tracker as it looks (`initiative-panel.scss`), placed on the player view. What
+// is its own: its places (a column at the right or mirrored at the left, a row across the top or bottom, turned to face
+// its edge), its size, the pulse of the turn and the tile counting the combatants it leaves out.
+@use '../../../styles/tokens' as *;
+@use '../../../styles/mixins' as *;
+
+// The player view's initiative size: widths and text grow with it, spacing stays
+$scale: var(--atlas-player-initiative-scale, 1);
+// How long one pulse of the turn's border lasts; `PULSE_MS` in `playerInitiativeView.ts`
+$pulse-ms: 1600ms;
+// The turn banner's size, which the pulse's ring matches
+$banner-scale: var(--atlas-player-turn-banner-scale, 1);
+
+@function scaled($length) {
+  @return calc(#{$length} * #{$scale});
+}
+
+// A row's cards are as wide as the column's: the column's width less its border and padding
+$card-width: calc(#{scaled(96px)} - 2 * #{$border-width-m} - 2 * #{$surface-inset});
+
+.atlas-player-initiative {
+  // The shared look's sizes follow the player view's initiative size
+  --atlas-initiative-scale: #{$scale};
+  position: absolute;
+  top: 50%;
+  right: $spacing-m;
+  transform: translateY(-50%);
+  // As wide as the GM's tracker at size 1
+  width: scaled(96px);
+  // Like the DM tracker, stays clear of the widget bar at the top right.
+  max-height: calc(100% - 2 * 160px);
+  // While its height glides to its content's (`glideHeight`), the content keeps the place it has at rest: in the
+  // middle of a column, at the foot of a row
+  justify-content: center;
+  // Never clips: a theme's ivy hangs past its corners, and the list clips its own cards
+  z-index: $z-base;
+  color: var(--text-normal);
+  font-size: scaled($font-ui-small);
+  font-variant-numeric: tabular-nums;
+  -webkit-app-region: no-drag;
+
+  // Across the top or bottom edge: the cards side by side, in the middle of the edge, as clear of the widgets as the
+  // column is; they stand as a column down the right edge then, and the row leaves their room free on both sides
+  // (`PlayerWidgetBar`), however wide they are
+  &--top,
+  &--bottom {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: calc(100% - 2 * max(160px, var(--atlas-player-widgets-room, 0px)));
+    max-height: none;
+    align-items: stretch;
+  }
+
+  &--top {
+    top: $spacing-m;
+  }
+
+  // The right column's mirror at the left edge, turned around for the players across the table (Mirrored initiative)
+  &--left {
+    right: auto;
+    left: $spacing-m;
+    transform: translateY(-50%) rotate(180deg);
+  }
+
+  &--bottom {
+    top: auto;
+    bottom: $spacing-m;
+  }
+
+  // While a row's height glides (`glideHeight`) its content keeps its own height at the row's foot
+  &--bottom#{&}--gliding > * {
+    align-self: flex-end;
+  }
+
+  // A row turned to face the players at its edge: its foot, where the bottom row's lies, towards them.
+  // Each turn sets the row's middle on the edge, then turns it about that point.
+  &--faces-top {
+    top: $spacing-m;
+    bottom: auto;
+    transform: translateX(-50%) rotate(180deg);
+  }
+
+  &--faces-right {
+    top: 50%;
+    bottom: auto;
+    // The row runs down the edge, as long as the column may be tall
+    max-width: calc(100vh - 2 * 160px);
+    right: $spacing-m;
+    left: auto;
+    transform-origin: top right;
+    transform: rotate(-90deg) translate(50%, -100%);
+  }
+
+  // The list is drawn anew on every change, so it scrolls to the turn at once: a smooth scroll would start from its
+  // top each time. Its cards glide on their own (`playTurnMotion`)
+  .atlas-initiative-panel__list {
+    scroll-behavior: auto;
+  }
+
+  // While its height glides (`glideHeight`) the list keeps its content's height, standing past the box
+  &--gliding .atlas-initiative-panel__list {
+    flex-shrink: 0;
+  }
+
+  // The combatants a list that shows only so many leaves out, counted in a tile at its end
+  &__more {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: scaled(40px);
+    min-height: scaled(40px);
+    padding: $surface-inset;
+    box-sizing: border-box;
+    // A quiet fill, as an empty place is in Atlas: never a dashed line
+    border: $border-width-s solid var(--background-modifier-border);
+    border-radius: $radius-m;
+    background: var(--background-modifier-hover);
+    color: var(--text-muted);
+    font-size: scaled($font-ui-medium);
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // The turn's border pulses (the player view's pulse): the accent ring fades in and out over the card; only its
+  // opacity moves, so the pulse costs the compositor alone. As thick as the turn banner's flash (`turn-banner.scss`,
+  // drawn at the banner's size), so the two read as one
+  &--pulse .atlas-initiative-card--active,
+  &--pulse .atlas-initiative-side--active .atlas-initiative-card:not(.atlas-initiative-card--sitting-out) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc(-1 * #{$border-width-s});
+      z-index: 3;
+      border: calc(2px * #{$banner-scale}) solid var(--atlas-turn-color, var(--interactive-accent));
+      border-radius: inherit;
+      box-shadow: inset 0 0 calc(#{$spacing-m} * #{$banner-scale}) var(--atlas-turn-color, var(--interactive-accent));
+      pointer-events: none;
+      // In step with the clock (`PULSE_MS`, `--atlas-pulse-phase`): the list is drawn anew on every change, and a pulse
+      // that started over with each drawing jumped whenever a condition or anything else changed
+      animation: atlas-player-initiative-pulse #{$pulse-ms} ease-in-out var(--atlas-pulse-phase, 0ms) infinite;
+    }
+  }
+}
+
+// A row across the top or bottom (`atlas-initiative-panel--row`, the column turned on its side): square cards of the
+// column's width
+.atlas-player-initiative--top,
+.atlas-player-initiative--bottom {
+  .atlas-initiative-panel__list {
+    flex: 1 1 auto;
+  }
+
+  .atlas-initiative-card {
+    width: $card-width;
+  }
+}
+
+@keyframes atlas-player-initiative-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-player-initiative--pulse .atlas-initiative-card::after {
+    animation: none;
+  }
+}
+
+// The tip naming the conditions of the combatant the GM hovers in the tracker (`playerConditionsTip.ts`): beside the
+// list's inner side, centred on the card (`--atlas-conditions-tip-at`, in the panel's frame), as the GM's tooltip
+// stands beside the tracker; across the top it hangs below the row, along a row elsewhere above it. Grows with the list
+.atlas-player-initiative .atlas-player-initiative__conditions-tip {
+  position: absolute;
+  top: var(--atlas-conditions-tip-at);
+  right: calc(100% + #{$spacing-m});
+  z-index: 5;
+  padding: scaled(8px);
+  font-size: scaled(13px);
+  // Not `transform`, which the tooltip's own entrance animates
+  translate: 0 -50%;
+}
+
+.atlas-player-initiative.atlas-initiative-panel--row .atlas-player-initiative__conditions-tip {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + #{$spacing-m});
+  left: var(--atlas-conditions-tip-at);
+  translate: -50% 0;
+}
+
+.atlas-player-initiative--top.atlas-initiative-panel--row .atlas-player-initiative__conditions-tip {
+  top: calc(100% + #{$spacing-m});
+  bottom: auto;
+}
+
+// While the list glides to the card the tip stands unseen at its card's place; once it settles, the tooltip's own
+// entrance plays (`tooltip.scss`), as on the GM's side
+.atlas-player-initiative .atlas-player-initiative__conditions-tip--waiting {
+  visibility: hidden;
+  animation: none;
+}

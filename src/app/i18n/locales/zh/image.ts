@@ -1,0 +1,25 @@
+import type { Translation } from '../../types';
+
+export const image: Translation = {
+  'image.copy': '复制图片',
+  'image.openDefault': '用默认应用打开',
+  'image.openDefaultMenu': '用默认应用打开',
+  'image.display': '在玩家视图中显示',
+  'image.copied': '图片已复制到剪贴板',
+  'image.copyFailed': '复制图片失败',
+  'image.windowClosed': '玩家窗口未打开。请先打开它。',
+  'image.windowUnavailable': '玩家窗口不可用',
+  'image.displayFailed': '无法在玩家视图中显示图片',
+  'image.closed': '已关闭图片显示',
+  'image.tooLarge': '这张图片是 {width} × {height} 像素，超过了 Obsidian 能打开的大小：最多 {megapixels} 百万像素，单边最多 {side} 像素。请导出更小的图片再导入。',
+  'image.tooLargeForDevice': '这张图片是 {width} × {height} 像素，超过了此设备能打开的大小：最多 {megapixels} 百万像素。请导出更小的图片再导入。',
+  'image.unsupported': '这张图片是 {width} × {height} 像素，超过了 Obsidian 一次能打开的大小；这么大的图片 Atlas 只能读取普通 JPEG 或无隔行扫描的 PNG。{advice}',
+  'image.unsupported.progressive': '请存为普通（非渐进式）JPEG 后重新导入。',
+  'image.unsupported.interlaced': '请把 PNG 存为无隔行扫描后重新导入。',
+  'image.unsupported.orientation': '请以正向导出，去掉相机数据中的旋转，然后重新导入。',
+  'image.unsupported.scans': '请存为普通 JPEG 后重新导入。',
+  'image.unsupported.coding': '请存为普通 8 位 JPEG 后重新导入。',
+  'image.unsupported.components': '请存为 RGB JPEG 后重新导入。',
+  'image.unsupported.corrupt': '无法读取该文件；请重新导出。',
+  'image.unreadable': '这张图片是 {width} × {height} 像素，超过了 Obsidian 一次能打开的大小，而且无法读取它的文件。请重新导出后再导入。',
+};

@@ -1,0 +1,27 @@
+import type { Translation } from '../../types';
+
+export const align: Translation = {
+  'align.analysing': '正在查看地图…',
+  'align.flat': '平顶',
+  'align.flatHexes': '平顶六角格',
+  'align.gridType': '网格类型',
+  'align.noGrid': '地图图片里没有找到网格。请改为手动对齐。',
+  'align.pointy': '尖顶',
+  'align.pointyHexes': '尖顶六角格',
+  'align.square': '方格',
+  'align.squares': '方格',
+  'align.tab.freehand': '手摆',
+  'align.tab.intersections': '测量',
+  'align.title': '网格对齐',
+  'align.checking': '找到了{type}。正在检查格子大小…',
+  'align.waitingForTiles': '正在等待地图图块 · {percent}%',
+  'align.cornerFirst': '点击一个格子的角。',
+  'align.cornerNext': '再点击右边的下一个角。',
+  'align.find': '自动检测',
+  'align.freehandHint': '缩放到预览格与地图上的一格一样大，然后点击。',
+  'align.hexCornerFirst': '点击一个六角格的角。',
+  'align.hexCornerNext': '再点击同一个六角格上相邻的角。',
+  'align.measureCount': '第 {done} 次测量，共 {total} 次',
+  'align.measureMore': '仅凭地图上的线条还无法确定。请再测量一格。',
+  'align.orByHand': '或者手动对齐',
+};

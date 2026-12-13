@@ -1,0 +1,176 @@
+@use '../../../../../../styles/tokens' as *;
+@use '../../../../../../styles/mixins' as *;
+@use '../../../../../../styles/sidebar-dialog' as *;
+
+// Frame of the transfer dialogs: a wide surface tinted by the collection's cover. The
+// hero over its main pane is `_transfer-hero.scss`.
+
+$aside-width: 296px;
+
+// The same backdrop as the progress dialog it replaces, and never faded: the
+// swap between them must not let the interface flash through.
+.atlas-transfer-overlay {
+  @include atlas-modal-overlay($z-atlas-modal);
+  pointer-events: all;
+}
+
+.atlas-transfer-dialog {
+  @include atlas-elevated-surface;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(760px, 100%);
+  height: min(820px, 100%);
+  overflow: hidden;
+  @include atlas-panel-radius($surface-radius);
+  color: var(--text-normal);
+  font-size: $font-ui-small;
+  transition: opacity 260ms $transition-ease-out, transform 260ms $transition-ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+
+  // A dialog with a sidebar at its end (`_sidebar-dialog.scss`): the rail runs the full height beside the main pane
+  // and the actions under it. The hero opens the main pane in place of a title row.
+  &[data-with-aside] {
+    @include atlas-sidebar-dialog(end, $aside-width);
+    width: min(1120px, 100%);
+  }
+
+  // The cover, blurred far beyond recognition, tints the whole surface.
+  &__ambient {
+    position: absolute;
+    inset: -15%;
+    z-index: -1;
+    width: 130%;
+    height: 130%;
+    object-fit: cover;
+    filter: blur(64px) saturate(1.4);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  // Floats over the hero, so a frosted backing keeps it legible on any art.
+  &__close.atlas-close-btn.btn {
+    @include atlas-close-corner;
+    z-index: 2;
+    background: color-mix(in oklch, var(--background-primary) 55%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  // Mostly opaque panes: the cover's colours only glow through faintly.
+  &__main {
+    background: color-mix(in oklch, var(--background-primary) 80%, transparent);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    @include atlas-scroll-shadow;
+  }
+
+  &[data-with-aside] > &__main {
+    grid-row: header / body;
+    grid-column: header;
+  }
+
+  &__content {
+    @include atlas-flex-col($gap: $spacing-xl);
+    padding: $spacing-xl;
+
+    .atlas-input {
+      @include atlas-text-input;
+    }
+
+    .atlas-input-error {
+      @include atlas-error-text;
+      font-size: $font-ui-smaller;
+    }
+  }
+
+  &__aside {
+    @include atlas-sidebar-dialog-side;
+    @include atlas-flex-col($gap: $spacing-l);
+    padding: $spacing-l;
+    // Translucent: the cover's tint glows through it as through the main pane.
+    background: color-mix(in oklch, var(--background-secondary) 84%, transparent);
+  }
+
+  &__footer {
+    @include atlas-modal-footer;
+    grid-column: 1 / -1;
+    background: color-mix(in oklch, var(--background-primary) 88%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  &[data-with-aside] > &__footer {
+    grid-area: footer;
+  }
+}
+
+.atlas-transfer-summary {
+  margin-right: auto;
+  color: var(--text-muted);
+  font-size: $font-ui-smaller;
+  font-variant-numeric: tabular-nums;
+}
+
+.atlas-transfer-confirm.btn {
+  min-width: 128px;
+}
+
+.atlas-transfer-dialog__footer .btn {
+  transition: transform $transition-press $transition-ease-out;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+.atlas-transfer-eyebrow {
+  color: var(--text-muted);
+  font-size: $font-ui-smaller;
+  font-weight: $font-weight-semibold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// Fixed-height pill: horizontal padding only, so the text sits centred at any font size.
+.atlas-transfer-chip {
+  @include atlas-flex-row($gap: 0);
+  height: $icon-m;
+  padding: 0 $spacing-s;
+  border-radius: $radius-s;
+  background: color-mix(in oklch, var(--text-normal) 12%, transparent);
+  color: var(--text-normal);
+  font-size: $font-ui-smaller;
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+
+  // Says why a note is listed; it gives way to the note's name when the row is short.
+  &--quiet {
+    display: block;
+    flex: 0 100 auto;
+    min-width: 0;
+    background: var(--background-modifier-hover);
+    color: var(--text-muted);
+    font-weight: $font-weight-normal;
+    line-height: $icon-m;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-transfer-dialog,
+  .atlas-transfer-hero__art img,
+  .atlas-transfer-dialog__footer .btn {
+    transition: opacity $transition-normal ease;
+    transform: none;
+  }
+}

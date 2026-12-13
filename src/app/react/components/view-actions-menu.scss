@@ -1,0 +1,64 @@
+// View actions button that appears on hover, at the right end of the bottom toolbar row
+.atlas-view-actions {
+  display: flex;
+  pointer-events: auto;
+}
+
+// Nested, so it outranks Obsidian's `button:not(.clickable-icon)`.
+.atlas-view-actions .atlas-view-actions-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: $radius-m;
+  box-shadow: none;
+  // Light on its dark glass in every theme: the theme's ink is dark in a light one (1.2:1).
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(10px);
+  padding: 0;
+  opacity: 0;
+  transform: scale(0.9);
+  
+  &.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  // The pointer's arrival shows it (`ViewActionsMenu`); a touch screen has no arrival to wait for.
+  @include atlas-hover-reveal {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  // Under a finger it is as large as the buttons of the bar it stands beside, with their corner
+  @include atlas-coarse-pointer {
+    width: $button-height-l;
+    height: $button-height-l;
+  }
+  
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(0, 0, 0, 0.9);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+  }
+  
+  &:active {
+    transform: scale(0.95);
+  }
+  
+  svg {
+    opacity: 0.8;
+  }
+  
+  @media (hover: hover) {
+    &:hover svg {
+      opacity: 1;
+    }
+  }
+}
