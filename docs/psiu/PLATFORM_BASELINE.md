@@ -4,6 +4,11 @@
 Область: проверка выполнимости и локального окружения. Код Atlas VTT не изменялся.
 Статус: локальная проверка завершена; внешнее соединение через CGNAT не проверялось.
 
+Рабочая копия проекта для дальнейшей работы:
+`/home/dexius/Документы/repos/famenfortunevtt`. Она создана как снимок файлов
+Atlas VTT 0.23.0 без истории upstream; исходный checkout
+`/home/dexius/Документы/repos/atlas-vtt` использован только как источник.
+
 ## 1. Краткий вывод
 
 - Локальный Atlas VTT 0.23.0 собирается и запускается в отдельном хранилище Obsidian.
@@ -126,7 +131,7 @@ lint, boundaries, размеры файлов, регистр имён, ссыл
 
 | Параметр | Значение |
 | --- | --- |
-| Хранилище | `/home/dexius/Документы/repos/atlas-vtt/networking-test-vault` |
+| Хранилище | `/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault` |
 | Статус в git | каталог исключён правилом `networking-test-vault/` в `.gitignore` |
 | Профиль Obsidian | `/tmp/opencode/obsidian-test-profile` (временный, вне репозитория) |
 | Конфигурация Obsidian | `/tmp/opencode/obsidian-test-config` (временная) |

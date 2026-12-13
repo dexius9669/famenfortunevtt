@@ -15,10 +15,10 @@
 Не используйте production-хранилище. Не устанавливайте экспериментальные сборки
 поверх рабочего Atlas.
 
-## 2. Сборка Atlas
+## 2. Сборка рабочей копии Atlas
 
 ```sh
-cd /home/dexius/Документы/repos/atlas-vtt
+cd /home/dexius/Документы/repos/famenfortunevtt
 git status
 git log -1 --oneline
 ```
@@ -73,7 +73,7 @@ manifest.json      # в корне репозитория, не в dist
 Создайте каталог и установите плагин:
 
 ```sh
-VAULT=/home/dexius/Документы/repos/atlas-vtt/networking-test-vault
+VAULT=/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault
 mkdir -p "$VAULT/.obsidian/plugins/atlas-vtt"
 cp dist/main.js dist/styles.css "$VAULT/.obsidian/plugins/atlas-vtt/"
 cp manifest.json "$VAULT/.obsidian/plugins/atlas-vtt/"
@@ -129,7 +129,7 @@ stock shim.
 Установите Connect в отдельное хранилище:
 
 ```sh
-VAULT=/home/dexius/Документы/repos/atlas-vtt/networking-test-vault
+VAULT=/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault
 mkdir -p "$VAULT/.obsidian/plugins/atlas-vtt-connect"
 cp dist/main.js dist/styles.css "$VAULT/.obsidian/plugins/atlas-vtt-connect/"
 cp manifest.json "$VAULT/.obsidian/plugins/atlas-vtt-connect/"
@@ -144,7 +144,7 @@ printf '["atlas-vtt","atlas-vtt-connect"]' > "$VAULT/.obsidian/community-plugins
 ```sh
 PROFILE=/tmp/opencode/obsidian-test-profile
 CONFIG=/tmp/opencode/obsidian-test-config
-VAULT=/home/dexius/Документы/repos/atlas-vtt/networking-test-vault
+VAULT=/home/dexius/Документы/repos/famenfortunevtt/networking-test-vault
 mkdir -p "$PROFILE" "$CONFIG"
 
 ID=$(openssl rand -hex 8)
@@ -206,7 +206,7 @@ networking-test-vault/player-page/
 Её можно отдавать напрямую:
 
 ```sh
-cd /home/dexius/Документы/repos/atlas-vtt/networking-test-vault/player-page
+cd /home/dexius/Документы/repos/famenfortunevtt/networking-test-vault/player-page
 python3 -m http.server 8088 --bind 127.0.0.1
 ```
 
@@ -410,7 +410,23 @@ GitHub Pages, Caddy, nginx, объектное хранилище. Игровы�
 rm -rf /tmp/opencode/obsidian-test-profile /tmp/opencode/obsidian-test-config
 ```
 
-## 14. Диагностика
+## 14. CI в новой копии
+
+В скопированном репозитории остаются upstream-workflow, в том числе **Plugin CI**.
+Он запускается на push в `main` и сейчас падает на шаге `npm ci` из-за того же
+расхождения lockfile, что описано в §2.
+
+Пока это не исправлено, выберите один вариант:
+
+- отключить Actions в GitHub: Settings → Actions → General → Disable actions;
+- заменить в `.github/workflows/plugin-ci.yml` установку на
+  `npm ci --legacy-peer-deps` (четыре места);
+- отдельным коммитом обновить `package-lock.json` и проверить полный CI.
+
+Не смешивайте это исправление с PSIU-функциями: сначала зелёный baseline, потом
+изменения игры.
+
+## 15. Диагностика
 
 | Симптом | Что проверить |
 | --- | --- |
@@ -423,7 +439,7 @@ rm -rf /tmp/opencode/obsidian-test-profile /tmp/opencode/obsidian-test-config
 | Игрок видит лишнее | Проверьте скрытость токена/текста/пина и туман; сообщите как баг |
 | Connect сломался после обновления Atlas | Stock shim читает приватные поля; вернуть совместимую версию Atlas |
 
-## 15. Ограничения этой инструкции
+## 16. Ограничения этой инструкции
 
 - Проверена только связка Atlas 0.23.0 + Connect 0.15.0.
 - Обмен картами и часть sharing-функций на upstream Atlas недоступны.
