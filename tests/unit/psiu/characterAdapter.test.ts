@@ -3,7 +3,7 @@ import { projectCharacter } from '../../../src/app/psiu/characterAdapter';
 import type { PsiuCharacterSource, PsiuItem } from '../../../src/app/psiu/characterTypes';
 import { item, fixture } from './characterFixtures';
 
-/** Expected values read from the reference engine at `deda1982aaa…` for the same fixtures. */
+/** Expected values read from the reference engine at `deda1982aaa…`; re-measured on the XVIII reference (`feat/rules-3.3.22-xviii` @ `f385dae`) with identical values. */
 describe('projecting the reference engine fixtures', () => {
   it.each([
     ['albert-v3', 3, 3, null, false, false, 'healthy'],
