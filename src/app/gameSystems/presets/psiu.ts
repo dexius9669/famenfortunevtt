@@ -61,6 +61,8 @@ export const PSIU_CONDITIONS = conditionsOf('psiu', [
   { name: 'Потеря сознания', color: '#1e3a8a', icon: 'sleepy' },
   { name: 'Паралич', color: '#38bdf8', icon: 'frozen-body' },
   { name: 'Слепота', color: '#475569', icon: 'blindfold', effect: 'blinded' },
+  // The book's berserk rage (Паника result 5 or called on purpose): it ignores Ослабление and doubles melee wounds; those effects arrive with the combat engine, the marker is set by hand for now.
+  { name: 'Ярость берсерка', color: '#b91c1c', icon: 'flame' },
   // A table marker for a bestiary immunity, not a PSIU condition: it suppresses the derived Ослабление badge.
   { name: PSIU_WEAKENING_IMMUNITY_NAME, color: PSIU_WEAKENING_IMMUNITY_COLOR, icon: PSIU_WEAKENING_IMMUNITY_ICON },
 ]);

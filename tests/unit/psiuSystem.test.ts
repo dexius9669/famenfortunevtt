@@ -68,11 +68,13 @@ describe('the PSIU preset', () => {
   it('names the rulebook conditions and one explicit immunity marker, with stable ids and existing icons', () => {
     expect(PSIU_CONDITIONS.map((condition) => condition.name)).toEqual([
       'Ослабление', 'Утомление', 'Изнурение', 'Паника', 'Оглушение', 'Потеря сознания', 'Паралич', 'Слепота',
+      'Ярость берсерка',
       'Невосприимчивость к Ослаблению',
     ]);
     expect(PSIU_CONDITIONS.map((condition) => condition.id)).toEqual([
       'psiu-ослабление', 'psiu-утомление', 'psiu-изнурение', 'psiu-паника', 'psiu-оглушение',
-      'psiu-потеря-сознания', 'psiu-паралич', 'psiu-слепота', 'psiu-невосприимчивость-к-ослаблению',
+      'psiu-потеря-сознания', 'psiu-паралич', 'psiu-слепота', 'psiu-ярость-берсерка',
+      'psiu-невосприимчивость-к-ослаблению',
     ]);
     expect(PSIU_CONDITIONS.find((condition) => condition.name === 'Слепота')?.effect).toBe('blinded');
   });
