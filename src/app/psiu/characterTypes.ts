@@ -11,6 +11,12 @@ export const PSIU_TRAITS = ['strength', 'dexterity', 'health', 'mind', 'insight'
 export type PsiuTrait = (typeof PSIU_TRAITS)[number];
 export type PsiuScores = Record<PsiuTrait, number>;
 
+/** The Усталость states, as the character engine names them. */
+export type PsiuFatigue = 'rested' | 'tired' | 'exhausted';
+
+/** How fully the character eats and drinks. */
+export type PsiuProvisionRate = 'full' | 'half' | 'none';
+
 export interface PsiuMagicEffect {
   enchanted?: boolean | undefined;
   effectId?: string | undefined;
@@ -25,6 +31,12 @@ export interface PsiuItem {
   status?: string | undefined;
   equipped?: boolean | undefined;
   magic?: PsiuMagicEffect | undefined;
+  /** The natural-material fields the trait bonus reads; only Лунная роза changes traits. */
+  catalogId?: string | undefined;
+  naturalMaterialId?: string | undefined;
+  naturalAwakened?: boolean | undefined;
+  naturalActive?: boolean | undefined;
+  naturalMode?: string | undefined;
 }
 
 export interface PsiuArt {
@@ -38,6 +50,12 @@ export interface PsiuIncrease {
   effective: boolean;
 }
 
+/** One condition of the stored record; the projection reads only whether it is active and its kind. */
+export interface PsiuCondition {
+  active: boolean;
+  kind: string;
+}
+
 /** The character-mode fields the adapter reads; every other field of the stored record is ignored. */
 export interface PsiuCharacterSource {
   mode: 'creation' | 'campaign';
@@ -47,6 +65,8 @@ export interface PsiuCharacterSource {
     temporary: PsiuScores;
     ageLoss: PsiuScores;
   };
+  /** The creation-time strength training the engine adds to permanent Strength. */
+  generation?: { strengthTraining?: { levels?: number } | undefined } | undefined;
   vitals: {
     initialWoundLimit: number | null;
     naturalRaised: boolean;
@@ -54,6 +74,16 @@ export interface PsiuCharacterSource {
     wounds: number;
     lifeSaviorTriggered: boolean;
     dead: boolean;
+    // Records saved before these fields existed project with the defaults in characterAdapter.ts.
+    fatigue?: PsiuFatigue | undefined;
+    fatigueReason?: string | undefined;
+    foodLackHours?: number | undefined;
+    waterLackHours?: number | undefined;
+    foodRate?: PsiuProvisionRate | undefined;
+    waterRate?: PsiuProvisionRate | undefined;
+    foodDamageApplied?: number | undefined;
+    waterDamageApplied?: number | undefined;
+    conditions?: readonly PsiuCondition[] | undefined;
   };
   magic: {
     arts: readonly PsiuArt[];
@@ -80,9 +110,20 @@ export interface PsiuCharacterProjection {
   stressLimit: number | null;
   hasStressResource: boolean;
   stress: number;
+  /** The active Ослабление: the threshold is reached and Ярость берсерка does not suppress it. */
   weakened: boolean;
   health: PsiuHealthState;
+  /** Истощение of magic: the strain reached the limit. This is not the body's Усталость. */
   exhausted: boolean;
+  /** The body's Усталость, as the character engine names it; independent of the strain above. */
+  fatigue: PsiuFatigue;
+  fatigueReason: string;
+  foodRate: PsiuProvisionRate;
+  waterRate: PsiuProvisionRate;
+  foodLackHours: number;
+  waterLackHours: number;
+  foodDamageApplied: number;
+  waterDamageApplied: number;
   dead: boolean;
   lifeSaviorTriggered: boolean;
 }

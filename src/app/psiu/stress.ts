@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The Предел Напряжения of a PSIU character. Ported from `fame-fortune_charsheet`
- * `src/engine/core.ts`, `src/engine/magic/resources.ts` and `src/engine/magic/knowledge.ts` at
- * commit `deda1982aaa2172d40a9b4be2d18c0500a3e3298` (MIT).
+ * The Предел Напряжения of a PSIU character. Ported from `fame-fortune_charsheet` `src/engine/core.ts`
+ * and `src/engine/magic/resources.ts` at commit `f385dae` (MIT). The rulebook remains authoritative.
  */
 
 import type { PsiuCharacterSource } from './characterTypes';
-import { activeEmeraldMind, activeYellow, effectiveScores } from './characterValues';
+import { activeEmeraldMind, activeYellow, effectiveScoresWithoutNaturalMaterials } from './characterValues';
 
 /** The initial personal limit when an art is learned: Mind below 10 cannot learn one. */
 export function initialStrainLimit(mind: number): number {
@@ -21,14 +20,15 @@ export function acquiredArts(character: PsiuCharacterSource): PsiuCharacterSourc
 
 /**
  * The current personal limit: the highest recorded initial limit, every completed and rested increase,
- * and explicit adjustments. Yellow or Emerald recalculates the initial part from effective Mind.
- * Pending increases (`effective: false`) wait for the full rest and are not counted.
+ * and explicit adjustments. Yellow or Emerald recalculates the initial part from effective Mind, which
+ * excludes temporary natural-material bonuses. Pending increases (`effective: false`) wait for the full
+ * rest and are not counted.
  */
 export function strainLimit(character: PsiuCharacterSource): number {
   const arts = acquiredArts(character);
   const recalculated = activeYellow(character) || activeEmeraldMind(character);
   const initial = recalculated && arts.length > 0
-    ? initialStrainLimit(effectiveScores(character).mind)
+    ? initialStrainLimit(effectiveScoresWithoutNaturalMaterials(character).mind)
     : Math.max(0, ...arts.map((art) => art.initialLimit));
   const increases = character.magic.increases
     .filter((increase) => increase.effective)

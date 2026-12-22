@@ -7,7 +7,7 @@
  */
 
 import type { PsiuCharacterProjection, PsiuCharacterSource } from './characterTypes';
-import { canRaiseWounds, healthStatus, initialWoundLimit, weakened, woundLimit } from './health';
+import { canRaiseWounds, healthStatus, initialWoundLimit, weakenedActive, woundLimit } from './health';
 import { exhausted, hasStressResource, strainLimit } from './stress';
 
 /** The character is not the completed record the projection contract expects. */
@@ -44,9 +44,20 @@ export function projectCharacter(character: PsiuCharacterSource): PsiuCharacterP
     stressLimit,
     hasStressResource: hasStress,
     stress: character.magic.strain,
-    weakened: weakened(character),
+    // The engine shows the limitation only while no Ярость берсерка suppresses it.
+    weakened: weakenedActive(character),
     health: healthStatus(character),
+    // Истощение of magic is the strain at the limit; the body's Усталость is a separate state.
     exhausted: exhausted(character),
+    // Records saved before these fields existed project with the engine's own defaults.
+    fatigue: character.vitals.fatigue ?? 'rested',
+    fatigueReason: character.vitals.fatigueReason ?? '',
+    foodRate: character.vitals.foodRate ?? 'full',
+    waterRate: character.vitals.waterRate ?? 'full',
+    foodLackHours: character.vitals.foodLackHours ?? 0,
+    waterLackHours: character.vitals.waterLackHours ?? 0,
+    foodDamageApplied: character.vitals.foodDamageApplied ?? 0,
+    waterDamageApplied: character.vitals.waterDamageApplied ?? 0,
     dead: character.vitals.dead,
     lifeSaviorTriggered: character.vitals.lifeSaviorTriggered,
   };

@@ -15,6 +15,7 @@ export interface CharacterPatch {
   permanent?: Partial<PsiuScores>;
   temporary?: Partial<PsiuScores>;
   ageLoss?: Partial<PsiuScores>;
+  generation?: PsiuCharacterSource['generation'];
   vitals?: Partial<PsiuCharacterSource['vitals']>;
   arts?: readonly PsiuArt[];
   increases?: readonly PsiuIncrease[];
@@ -33,6 +34,7 @@ export function character(patch: CharacterPatch = {}): PsiuCharacterSource {
       temporary: scores(0, patch.temporary),
       ageLoss: scores(0, patch.ageLoss),
     },
+    generation: patch.generation,
     vitals: {
       initialWoundLimit: 3,
       naturalRaised: false,
@@ -40,6 +42,15 @@ export function character(patch: CharacterPatch = {}): PsiuCharacterSource {
       wounds: 0,
       lifeSaviorTriggered: false,
       dead: false,
+      fatigue: 'rested',
+      fatigueReason: '',
+      foodLackHours: 0,
+      waterLackHours: 0,
+      foodRate: 'full',
+      waterRate: 'full',
+      foodDamageApplied: 0,
+      waterDamageApplied: 0,
+      conditions: [],
       ...patch.vitals,
     },
     magic: {

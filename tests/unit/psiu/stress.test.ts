@@ -41,19 +41,32 @@ describe('the current Предел Напряжения', () => {
     expect(strainLimit(c)).toBe(6);
   });
 
-  it('recalculates the initial part from effective Mind while Yellow or Emerald is active', () => {
+  it('recalculates the initial part from effective Mind only while an enchanted Yellow or Emerald is active', () => {
+    // Values measured on the XVIII engine (f385dae): the items must be enchanted to recalculate.
     const emerald = character({
+      base: { mind: 10 },
+      arts: [sorcery],
+      items: [item({ name: 'Изумруд', magic: { enchanted: true, effectId: 'Изумруд', activeMode: 'mind' } })],
+    });
+    expect(strainLimit(emerald)).toBe(5);
+    const emeraldPlain = character({
       base: { mind: 10 },
       arts: [sorcery],
       items: [item({ name: 'Изумруд', magic: { effectId: 'Изумруд', activeMode: 'mind' } })],
     });
-    expect(strainLimit(emerald)).toBe(5);
+    expect(strainLimit(emeraldPlain)).toBe(3);
     const yellow = character({
+      base: { mind: 3 },
+      arts: [sorcery],
+      items: [item({ name: 'Жёлтый', magic: { enchanted: true, effectId: 'Жёлтый', activeMode: 'yellow' } })],
+    });
+    expect(strainLimit(yellow)).toBe(5);
+    const yellowPlain = character({
       base: { mind: 3 },
       arts: [sorcery],
       items: [item({ name: 'Жёлтый', magic: { effectId: 'Жёлтый', activeMode: 'yellow' } })],
     });
-    expect(strainLimit(yellow)).toBe(5);
+    expect(strainLimit(yellowPlain)).toBe(3);
   });
 
   it('gives no Stress resource and no limit without an acquired art', () => {
