@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { Component } from 'obsidian';
 import { withPsiuCampaignDefaults, withPsiuCollectionDefaults } from '../../../src/app/psiu/compatibility';
 import { PSIU_WEAKENING_IMMUNITY_CONDITION_ID } from '../../../src/app/psiu/conditions';
-import { upgradePsiuCampaignSystems } from '../../../src/app/campaigns/psiuCampaignUpgrade';
+import { registerPsiuCampaignUpgrade, upgradePsiuCampaignSystems } from '../../../src/app/campaigns/psiuCampaignUpgrade';
 import type { CollectionSettings } from '../../../src/app/types/collectionSettingsTypes';
 import { PSIU_STRESS_RESOURCE, PSIU_WOUNDS_RESOURCE } from '../../../src/app/gameSystems/presets/psiu';
 import { memoryCampaigns } from '../../mocks/memoryCampaigns';
@@ -71,5 +72,22 @@ describe('PSIU settings saved before 0.4', () => {
     });
     expect(storage.entries()[2]?.system).toEqual(oldSystem);
     expect(upgradePsiuCampaignSystems(storage)).toBe(0);
+  });
+
+  it('hooks the upgrade into campaign changes, and the plugin lifecycle takes the hook back', () => {
+    const storage = memoryCampaigns([
+      { id: 'psiu-legacy', name: 'PSIU Legacy', createdAt: 1, system: { systemPresetId: 'builtin:psiu', conditions: [] } },
+    ]);
+    const plugin = new Component();
+    const hooked = registerPsiuCampaignUpgrade(plugin, storage);
+    expect(hooked).toBe(storage);
+    storage.update('psiu-legacy', (entry) => ({ ...entry, name: 'PSIU Legacy, renamed' }));
+    expect(storage.entries()[0]?.system).toMatchObject({
+      systemPresetId: 'builtin:psiu',
+      conditions: [{ id: PSIU_WEAKENING_IMMUNITY_CONDITION_ID }],
+    });
+    plugin.unload();
+    storage.update('psiu-legacy', (entry) => ({ ...entry, system: { ...entry.system, conditions: [] } }));
+    expect(storage.entries()[0]?.system?.conditions).toEqual([]);
   });
 });
