@@ -162,6 +162,7 @@ const CONDITION_IDS: Record<string, string[]> = {
     'psiu-потеря-сознания',
     'psiu-паралич',
     'psiu-слепота',
+    'psiu-ярость-берсерка',
     'psiu-невосприимчивость-к-ослаблению',
   ],
 };
