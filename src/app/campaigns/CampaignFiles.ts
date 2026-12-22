@@ -50,3 +50,6 @@ export class CampaignFiles extends RecordFiles<StoredCampaign> implements Campai
     super(app, CAMPAIGN_LAYOUT);
   }
 }
+
+// The PSIU hook is re-exported here so the plugin entry needs no import line of its own (file-size allowance).
+export { registerPsiuCampaignUpgrade } from './psiuCampaignUpgrade';
